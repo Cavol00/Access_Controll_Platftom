@@ -32,3 +32,8 @@ export function findSession(token: string): Session | undefined {
   }
   return session;
 }
+
+/** Logout (#93): la sessione viene cancellata subito, il token non vale più. */
+export function deleteSession(token: string): void {
+  sessions.delete(hashToken(token));
+}

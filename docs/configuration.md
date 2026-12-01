@@ -23,6 +23,8 @@ valori veri, è [`.env.example`](../.env.example).
 | `DB_PATH` | backend (`config.ts`, usata in `db.ts`) | file SQLite; la cartella viene creata se non esiste; `:memory:` = database in memoria | nessuno | Sì | DEV `./data/dev.sqlite`, TEST `./data/test.sqlite` |
 | `SIMULATOR_API_KEY` | backend (`middleware/simulatorKey.ts`) e simulatore | chiave che il lettore badge manda nell'header `X-API-Key`; backend e simulatore devono avere la stessa | nessuno | Sì (backend e simulatore) | diversa in ogni ambiente; **secret** |
 | `SIMULATOR_URL` | solo simulatore | indirizzo del backend a cui il simulatore manda le richieste | `http://localhost:<PORT>` | No | DEV non impostata, TEST `http://localhost:3100` |
+| `LOGIN_MAX_ATTEMPTS` | backend (`config.ts`, usata in `auth/loginAttempts.ts`) | tentativi di login falliti ammessi per username nella finestra; oltre, il login risponde 429 (#93) | `5` | No, ma se c'è deve essere un intero maggiore di 0 | tutti, default |
+| `LOGIN_WINDOW_MINUTES` | backend (`config.ts`, usata in `auth/loginAttempts.ts`) | durata in minuti della finestra dei tentativi (#93) | `15` | No, ma se c'è deve essere un intero maggiore di 0 | tutti, default |
 
 Non ci sono altre variabili: un `grep -rn "process.env" src simulator scripts`
 trova solo queste. Non abbiamo una variabile per il livello di log perché il

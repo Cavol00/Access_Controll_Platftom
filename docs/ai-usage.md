@@ -937,3 +937,50 @@ davvero da una copia pulita; resta da farla seguire a un compagno che non l'ha
 scritta, come chiede il "Fatto quando" della issue.
 
 **Dati sensibili nei prompt**: nessuno; dati inventati e password di prova.
+
+## Caso 29 — Criticità di sicurezza corrette (#93, laboratorio 10)
+
+**Data**: 01/12/2026 — **Chi**: Gianmarco Tonelli
+
+**Dove**: `src/auth/loginAttempts.ts` (nuovo), `src/auth/sessions.ts`,
+`src/services/auth.service.ts`, `src/controllers/auth.controller.ts`,
+`src/middleware/simulatorKey.ts`, `src/config.ts`, `src/errors.ts`,
+`public/app.js`, `tests/integration/sicurezza.test.ts` (nuovo),
+`tests/unit/config.test.ts`, `.env.example`, `docs/configuration.md`,
+`docs/api.md`, `docs/security-review.md`.
+
+**Cosa abbiamo chiesto**: a Claude Code di correggere tre criticità trovate
+guardando la superficie esposta: la sessione restava valida dopo "Esci", il
+login accettava tentativi illimitati, il confronto della chiave del lettore
+usciva subito se la lunghezza era diversa. Per ognuna un test scritto prima
+della correzione.
+
+**Cosa abbiamo ottenuto**: `POST /api/auth/logout` che cancella la sessione,
+chiamato dal pulsante "Esci"; un limite in memoria ai tentativi falliti per
+username (429, configurabile con `LOGIN_MAX_ATTEMPTS` e `LOGIN_WINDOW_MINUTES`);
+`keyMatches()` che confronta gli SHA-256 delle due chiavi con `timingSafeEqual`.
+
+**Cosa abbiamo verificato e come**:
+- prima delle correzioni `tests/integration/sicurezza.test.ts` dava 4 passati
+  e 4 falliti (logout, logout senza token, 429, `keyMatches` inesistente);
+  dopo, 8/8
+- controprove: tolta la cancellazione della sessione fallisce il test del
+  logout; disattivato il blocco fallisce il test del 429; rimesse le
+  correzioni, 8/8
+- `npm run typecheck` pulito, `npm test` 150/150
+
+**Esito**: tenuto, con una correzione.
+
+**Cosa abbiamo tenuto o corretto, e perché**: aggiungendo le due variabili a
+`config.ts` è fallito un test esistente, `tests/unit/config.test.ts`, che
+confrontava l'oggetto di configurazione per intero: aggiornato, e aggiunto un
+test che un `LOGIN_MAX_ATTEMPTS=0` fermi l'avvio. La terza criticità non si
+può dimostrare con un test funzionale: il vecchio confronto e il nuovo danno
+le stesse risposte (la controprova con `===` passa comunque 8/8); cambia solo
+che il tempo non rivela più la lunghezza della chiave. L'abbiamo tenuta, ma le
+criticità contate per il laboratorio sono le prime due, che hanno un test che
+fallisce senza la correzione. Il blocco controlla l'username prima della
+password: da bloccati nemmeno la password giusta entra, così non conferma
+niente a chi sta indovinando.
+
+**Dati sensibili nei prompt**: nessuno; operatori e password di prova.

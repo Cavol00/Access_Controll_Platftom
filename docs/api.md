@@ -43,6 +43,18 @@ login. Gli operatori si creano con `npm run crea-operatore`.
 | `200 OK` | credenziali corrette | `{ "token": "9f3c...", "username": "admin.sicurezza", "role": "admin_sicurezza", "expires_at": "2026-11-04T18:00:00.000Z" }` |
 | `400 Bad Request` | username o password mancanti | `{ "error": "username e password sono obbligatori" }` |
 | `401 Unauthorized` | utente inesistente, password errata o operatore inattivo | `{ "error": "credenziali non valide" }` |
+| `429 Too Many Requests` | troppi tentativi falliti per lo stesso username nella finestra (#93; default 5 in 15 minuti, `LOGIN_MAX_ATTEMPTS` e `LOGIN_WINDOW_MINUTES`). Il blocco vale anche con la password giusta; un login riuscito azzera il contatore | `{ "error": "troppi tentativi di login falliti: riprova più tardi" }` |
+
+### `POST /api/auth/logout` (#93)
+
+Chiude la sessione sul server: il token viene cancellato e da quel momento ogni
+richiesta con lo stesso token riceve `401`. Lo chiama il pulsante "Esci" della
+console. Header: `Authorization: Bearer <token>`, nessun corpo.
+
+| Status | Quando | Corpo |
+|---|---|---|
+| `204 No Content` | sessione chiusa | vuoto |
+| `401 Unauthorized` | token mancante, sconosciuto o già chiuso | `{ "error": "login richiesto" }` |
 
 ### Autorizzazioni (T12)
 
@@ -251,6 +263,11 @@ filtri dello storico mandano a `GET /api/access-events` solo i campi compilati
   JSON sulle rotte inesistenti
 
 Si lanciano con `npm test`.
+
+- Criticità di sicurezza (#93) → `tests/integration/sicurezza.test.ts` › token
+  rifiutato dopo il logout, logout senza token 401, 429 dopo i tentativi
+  falliti anche con la password giusta, contatore azzerato da un login
+  riuscito, chiave del lettore giusta, sbagliata e di lunghezza diversa
 
 - Autorizzazioni (T12) → `tests/integration/authorizations.test.ts` › badge su due aree
   concesso su entrambe, negato dopo la data di fine, registro delle modifiche

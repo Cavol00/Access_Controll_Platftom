@@ -29,10 +29,25 @@ function porta(): number {
   return numero;
 }
 
+/** Intero positivo facoltativo: se manca o è vuoto vale il default. */
+function interoPositivo(nome: string, predefinito: number): number {
+  const valore = process.env[nome];
+  if (valore === undefined || valore === "") return predefinito;
+  const numero = Number(valore);
+  if (!Number.isInteger(numero) || numero < 1) {
+    problemi.push(`${nome} vale "${valore}": serve un numero intero maggiore di 0`);
+  }
+  return numero;
+}
+
 export const config = {
   port: porta(),
   dbPath: obbligatoria("DB_PATH"),
   simulatorApiKey: obbligatoria("SIMULATOR_API_KEY"),
+  /** Tentativi di login sbagliati ammessi per username nella finestra (#93). */
+  loginMaxAttempts: interoPositivo("LOGIN_MAX_ATTEMPTS", 5),
+  /** Durata della finestra dei tentativi, in minuti (#93). */
+  loginWindowMinutes: interoPositivo("LOGIN_WINDOW_MINUTES", 15),
 };
 
 if (problemi.length > 0) {
