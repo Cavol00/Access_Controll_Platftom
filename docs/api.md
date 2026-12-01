@@ -8,7 +8,7 @@
 | **Versione** | v0.2 — storico accessi con esito calcolato dal server |
 
 Qui sono documentati solo gli endpoint che esistono e rispondono. Il codice
-che li implementa è in `src/controllers/`, i test in `tests/`.
+che li implementa è in `src/controllers/`, i test in `tests/unit/` e `tests/integration/`.
 
 **Autenticazione:** `POST /api/access-events` richiede la chiave del lettore
 badge (T10); `GET /api/access-events` richiede il login di un operatore con
@@ -182,16 +182,16 @@ ruolo non ammesso (403).
 
 Si lanciano con `npm test`.
 
-- Autorizzazioni (T12) → `tests/authorizations.test.ts` › badge su due aree
+- Autorizzazioni (T12) → `tests/integration/authorizations.test.ts` › badge su due aree
   concesso su entrambe, negato dopo la data di fine, registro delle modifiche
   con autore e data, coppia duplicata 409, badge inesistente 400 senza righe
   nel registro, date invertite 400, elenco, 401 e 403
-- Revoca delle autorizzazioni (T13) → `tests/authorizations.test.ts` › prima
+- Revoca delle autorizzazioni (T13) → `tests/integration/authorizations.test.ts` › prima
   richiesta dopo la revoca negata, storico precedente identico, registro con
   chi ha revocato quale autorizzazione e quando, 409/404/400, 401 e 403
 
-- `GET /health` → `tests/access-events.test.ts` › "risponde 200 con status ok"
-- `POST /api/access-events` → `tests/access-events.test.ts` › "badge autorizzato
+- `GET /health` → `tests/integration/access-events.test.ts` › "risponde 200 con status ok"
+- `POST /api/access-events` → `tests/integration/access-events.test.ts` › "badge autorizzato
   sull'area del varco: 201 e ACCESS_GRANTED", "stesso badge su un varco di
   un'altra area", "badge sconosciuto", "varco sconosciuto", "badge disattivato",
   "autorizzazione revocata", "l'esito inviato dal client viene ignorato",
@@ -205,15 +205,15 @@ Si lanciano con `npm test`.
   (admin_sicurezza): 200"
 - Storico non modificabile → "PUT e DELETE sull'API rispondono 404", "anche dal
   database UPDATE e DELETE vengono rifiutati"
-- Regole di decisione, senza HTTP né database → `tests/accessDecision.test.ts`
-- Stato del sistema (T17) → `tests/status.test.ts` › /health pubblico, 401 senza
+- Regole di decisione, senza HTTP né database → `tests/unit/accessDecision.test.ts`
+- Stato del sistema (T17) → `tests/integration/status.test.ts` › /health pubblico, 401 senza
   login, 403 con ruolo non ammesso, database raggiungibile, ora dell'ultimo evento,
   database non raggiungibile
-- Tempi e storico sotto carico (T16) → `tests/tempi.test.ts` › esito entro 5
+- Tempi e storico sotto carico (T16) → `tests/integration/tempi.test.ts` › esito entro 5
   secondi, 50 richieste insieme entro 5 secondi, N richieste insieme → N righe,
   storico non modificabile
 
-- Edifici, aree e varchi (T08) → `tests/structure.test.ts` › creazione, elenco,
+- Edifici, aree e varchi (T08) → `tests/integration/structure.test.ts` › creazione, elenco,
   varco su area inesistente 400, codice duplicato 409, varco nuovo valutato
   dalle richieste di accesso, eliminazioni bloccate 409, eliminazioni 204,
   401 senza login, 403 con un ruolo non ammesso

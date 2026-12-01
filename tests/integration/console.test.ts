@@ -11,7 +11,7 @@ let server: Server;
 let baseUrl: string;
 
 before(async () => {
-  const { app } = await import("../src/app.js");
+  const { app } = await import("../../src/app.js");
   server = app.listen(0);
   await once(server, "listening");
   baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;

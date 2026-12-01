@@ -14,9 +14,9 @@ let adminToken: string;
 let tecnicoToken: string;
 
 before(async () => {
-  const { app } = await import("../src/app.js");
-  const { hashPassword } = await import("../src/auth/passwords.js");
-  const operators = await import("../src/repositories/operators.repository.js");
+  const { app } = await import("../../src/app.js");
+  const { hashPassword } = await import("../../src/auth/passwords.js");
+  const operators = await import("../../src/repositories/operators.repository.js");
   operators.create("admin.prova", hashPassword("password-di-prova"), "admin_sicurezza");
   operators.create("tecnico.prova", hashPassword("password-di-prova"), "admin_tecnico");
 

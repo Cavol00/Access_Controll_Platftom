@@ -73,7 +73,9 @@ npm start                # avvia dist/server.js
 Altri comandi:
 
 ```bash
-npm test                 # test automatici (database in memoria, non tocca data/)
+npm test                 # tutti i test automatici (database in memoria, non tocca data/)
+npm run test:unit        # solo i test unitari: logica pura, senza database né server
+npm run test:integration # solo i test di integrazione: API e database
 npm run typecheck        # controllo dei tipi su src/ e tests/, senza generare file
 npm run simulate         # con il backend avviato: il simulatore del lettore badge
                          # manda gli scenari di simulator/scenari.json e stampa gli esiti
@@ -124,7 +126,9 @@ pagina: ricaricandola si rifà il login.
 │   └── repositories/     unico punto che contiene SQL
 ├── scripts/              comandi di servizio (crea-operatore)
 ├── simulator/            simulatore del lettore badge (scenari in scenari.json)
-├── tests/                test automatici
+├── tests/
+│   ├── unit/             test della logica pura (motore di decisione)
+│   └── integration/      test delle API con il database
 └── docs/                 requisiti, casi d'uso, architettura, backlog,
                           modello dati, API, uso dell'AI
 ```
