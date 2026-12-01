@@ -2,51 +2,73 @@
 
 | | |
 |---|---|
-| **Team** | *(nome team — da definire)* — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
+| **Team** | LeCucciole — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
 | **Cliente** | Aurea Precision Components S.p.A. |
-| **Data** | 23/09/2026 |
-| **Versione** | v1 — provvisoria per definizione, la confronterete con la v2 a dicembre |
+| **Data** | 18/11/2026 (prima versione 23/09/2026) |
+| **Versione** | v1.1 — rivista sul sistema reale; la confronterete con la v2 a dicembre |
 
-*Questo documento è agnostico rispetto al linguaggio: lo stack (linguaggio,
-framework, database) è una scelta libera del team, qui si descrivono
-componenti e responsabilità, non implementazioni.*
+*Il documento descrive componenti e responsabilità; lo stack scelto è nella
+sezione "Scelte di stack". La colonna "Stato" dice cosa esiste davvero nel
+repository oggi.*
 
 ## Componenti
 
-| Componente | Risponde di | Non risponde di |
-|---|---|---|
-| **Simulatore lettore badge** | generare e inviare richieste di accesso (badge, varco, timestamp) come se provenissero da varchi reali | decidere se l'accesso è concesso |
-| **Console web (frontend)** | presentare utenti, badge, aree e storico agli operatori; raccogliere l'input; mostrare gli errori | decidere chi può accedere dove |
-| **Access Control API (backend)** | valutare ogni richiesta di accesso applicando le regole configurate, gestire la configurazione di utenti/badge/aree/varchi/autorizzazioni, autenticare e autorizzare gli operatori, registrare ogni tentativo | come i dati appaiono a schermo |
-| **Database** | conservare in modo coerente utenti, badge, aree, varchi, autorizzazioni e storico degli accessi | le regole di autorizzazione |
+| Componente | Risponde di | Non risponde di | Stato |
+|---|---|---|---|
+| **Simulatore lettore badge** | generare e inviare richieste di accesso (badge, varco, orario) come se provenissero da varchi reali | decidere se l'accesso è concesso | presente: `simulator/`, `npm run simulate` (T11) |
+| **Console web (frontend)** | presentare edifici, badge, autorizzazioni e storico agli operatori; raccogliere l'input; mostrare gli errori | decidere chi può accedere dove | in sviluppo: console minima con login e storico (#67); configurazione e autorizzazioni da console in T15, T20 |
+| **Access Control API (backend)** | valutare ogni richiesta di accesso con le regole configurate, gestire la configurazione, autenticare e autorizzare gli operatori, registrare ogni tentativo | come i dati appaiono a schermo | presente: richiesta di accesso con chiave del lettore (T10), login (T06) e ruoli (T07), stato del sistema (T17); configurazione di edifici, aree e varchi (T08), creazione e revoca delle autorizzazioni con registro delle modifiche (T12, T13); da fare: dipendenti e badge (T09) |
+| **Database** | conservare in modo coerente dipendenti, badge, edifici, aree, varchi, autorizzazioni, operatori e storico | le regole di autorizzazione | presente: SQLite, tabelle in `schema.sql` |
 
 *Nota: valutazione delle richieste e configurazione dei permessi restano nello
 stesso componente (Access Control API) perché condividono lo stesso motivo di
-cambiamento — le regole di accesso — sullo stesso modello dati; il team può
-scomporle in due servizi separati in una v2 se emerge un motivo concreto
-(es. scalabilità indipendente).*
+cambiamento — le regole di accesso — sullo stesso modello dati; si potranno
+separare in una v2 se emerge un motivo concreto (es. scalabilità indipendente).*
+
+## Livelli del backend
+
+| Livello | Dove | Risponde di | Non risponde di |
+|---|---|---|---|
+| Controller | `src/controllers/` | tradurre HTTP ↔ servizio, scegliere lo status | regole, SQL |
+| Middleware | `src/middleware/` | controlli prima delle rotte: chiave del lettore, login e ruolo | regole di accesso, SQL |
+| Servizio | `src/services/` | validare l'input, mettere in fila i passi | SQL, HTTP |
+| Dominio | `src/domain/` | decidere ACCESS_GRANTED o ACCESS_DENIED (funzione pura) | leggere o scrivere dati |
+| Repository | `src/repositories/` | tutto l'SQL | regole, HTTP |
+
+Gli errori applicativi (`src/errors.ts`) portano con sé lo status HTTP; un
+gestore centralizzato in `src/app.ts` li trasforma in JSON.
 
 ## Diagramma
 
 ```mermaid
 flowchart LR
-  AmmSic[Amministratore sicurezza] -->|HTTPS| Console[Console web]
-  AmmTec[Amministratore tecnico] -->|HTTPS| Console
-  RespArea[Responsabile di area] -->|HTTPS| Console
-  Console -->|HTTPS/JSON| API[Access Control API]
-  Simulatore[Simulatore lettore badge] -->|HTTPS/JSON richiesta accesso| API
-  API -->|SQL| DB[(Database)]
+  AmmSic[Amministratore sicurezza] -->|HTTP| Console[Console web - prevista]
+  AmmTec[Amministratore tecnico] -->|HTTP| Console
+  RespArea[Responsabile di area] -->|HTTP| Console
+  Console -->|HTTP/JSON + token| API[Access Control API]
+  Simulatore[Simulatore lettore badge] -->|HTTP/JSON + X-API-Key| API
+  API -->|SQL| DB[(Database SQLite)]
   API -.->|previsto: eventi| Export[Servizio esportazione eventi]
   Simulatore -.->|previsto: sostituito da| Lettori[Lettori badge fisici]
 ```
+
+In locale si usa HTTP; in esercizio la comunicazione andrà su HTTPS.
 
 ## Dipendenze
 
 | Componente | Dipende da | Se si ferma |
 |---|---|---|
 | Console web | Access Control API | l'operatore vede un errore, nessuna configurazione viene modificata due volte |
-| Simulatore lettore badge | Access Control API | il simulatore non riceve risposta; nessun accesso viene concesso per default *(comportamento fail-closed assunto, da confermare — vedi domanda #2 in `domande-cliente.md`)* |
-| Access Control API | Database | il sistema non può valutare nuove richieste né mostrare lo storico; le richieste in corso falliscono in modo esplicito |
+| Simulatore lettore badge | Access Control API | se il backend non risponde entro 5 secondi il simulatore lascia il varco chiuso (fail-closed, implementato nella T11; da confermare col cliente, domanda #2) |
+| Access Control API | Database | il sistema non può valutare nuove richieste né mostrare lo storico; `GET /api/status` lo segnala all'amministratore tecnico (T17) |
+
+## Scelte di stack
+
+| Scelta | Perché |
+|---|---|
+| Node.js + TypeScript + Express | un solo linguaggio per backend, simulatore e test; i tipi aiutano a mantenere il contratto tra i livelli |
+| SQLite con `node:sqlite` | nessun server da installare, il database è un file; per un solo backend basta. Con più sedi si passerà a un database server (es. PostgreSQL) cambiando solo `src/db.ts` e i repository |
+| `node:test` | i test girano con Node senza librerie aggiuntive, su un database in memoria |
 
 ## Fuori dal perimetro
 
