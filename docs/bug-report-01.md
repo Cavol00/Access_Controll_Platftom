@@ -39,19 +39,19 @@ In `schema.sql` le due colonne prendono il valore predefinito da SQLite:
 
 `CURRENT_TIMESTAMP` restituisce l'ora UTC nel formato `YYYY-MM-DD HH:MM:SS`, senza la `T` e senza la `Z`. Chi lo legge non può sapere che è UTC. Gli altri orari invece li scrive il codice con `Date.toISOString()` (per esempio `accessEvents.repository.ts`, `requestedAt.toISOString()`), che produce ISO 8601 con la `Z`.
 
-C'era anche un test che fissava il formato sbagliato come se fosse quello giusto: `tests/authorization-changes.test.ts` controllava `changed_at` con `/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/`.
+C'era anche un test che fissava il formato sbagliato come se fosse quello giusto: `tests/integration/authorization-changes.test.ts` controllava `changed_at` con `/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/`.
 
 ## Correzione
 
-In `schema.sql` il valore predefinito delle due colonne diventa `(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`, che produce esattamente il formato di `toISOString()`, millisecondi compresi. Il test che fissava il vecchio formato è stato aggiornato. Il test di regressione `tests/orari.test.ts` impedisce che il bug torni.
+In `schema.sql` il valore predefinito delle due colonne diventa `(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`, che produce esattamente il formato di `toISOString()`, millisecondi compresi. Il test che fissava il vecchio formato è stato aggiornato. Il test di regressione `tests/integration/orari.test.ts` impedisce che il bug torni.
 
 ## Test aggiunto
 
 | Test | Percorso | Verifica |
 |---|---|---|
-| recorded_at dello storico è ISO 8601 UTC, come requested_at | `tests/orari.test.ts` | formato con `T` e `Z`, e meno di 5 secondi da `requested_at` |
-| last_event_at dello stato è ISO 8601 UTC, come checked_at | `tests/orari.test.ts` | `/api/status` restituisce i due orari nello stesso formato |
-| changed_at del registro delle modifiche è ISO 8601 UTC, come revoked_at | `tests/orari.test.ts` | le righe CREATED e REVOKED hanno `changed_at` in ISO 8601 UTC |
+| recorded_at dello storico è ISO 8601 UTC, come requested_at | `tests/integration/orari.test.ts` | formato con `T` e `Z`, e meno di 5 secondi da `requested_at` |
+| last_event_at dello stato è ISO 8601 UTC, come checked_at | `tests/integration/orari.test.ts` | `/api/status` restituisce i due orari nello stesso formato |
+| changed_at del registro delle modifiche è ISO 8601 UTC, come revoked_at | `tests/integration/orari.test.ts` | le righe CREATED e REVOKED hanno `changed_at` in ISO 8601 UTC |
 
 Verificato davvero:
 

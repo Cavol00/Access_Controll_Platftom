@@ -25,7 +25,7 @@ const TIMEOUT_MS = 5000;
 
 async function main(): Promise<void> {
   if (!API_KEY) {
-    console.error("Manca SIMULATOR_API_KEY: copiate .env.example in .env e impostate la chiave.");
+    console.error("Manca SIMULATOR_API_KEY: copiate .env.example in config/dev.env e impostate la chiave.");
     process.exit(1);
   }
 
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
     }
 
     if (res.status === 401) {
-      console.error("Errore: chiave rifiutata dal backend (401). Controllate SIMULATOR_API_KEY in .env.");
+      console.error("Errore: chiave rifiutata dal backend (401). Controllate che SIMULATOR_API_KEY sia uguale a quella del backend.");
       process.exit(1);
     }
     const body = (await res.json()) as { result?: string; reason?: string; error?: string };

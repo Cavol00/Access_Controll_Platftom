@@ -1,8 +1,9 @@
-cat > .gitignore <<'EOF'
 node_modules/
 dist/
 data/
 .env
+# configurazione DEV: contiene la chiave vera del simulatore, non si versiona
+config/dev.env
 
 # materiale delle lezioni (PDF): non fa parte del progetto
 *.pdf

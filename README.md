@@ -58,16 +58,22 @@ L'azienda chiede una piattaforma centralizzata che:
 
 ```bash
 npm install
-cp .env.example .env     # una volta sola: .env non è nel repository;
-                         # poi in .env cambiate SIMULATOR_API_KEY con una chiave casuale
-npm run dev              # avvia il backend direttamente dal TypeScript
+cp .env.example config/dev.env   # una volta sola: config/dev.env non è nel repository;
+                                 # poi cambiate SIMULATOR_API_KEY con una chiave casuale
+npm run dev              # avvia il backend in DEV (config/dev.env), dal TypeScript
+npm run dev:test         # stesso codice, ambiente TEST (config/test.env, porta 3100)
 ```
+
+Le variabili, i due ambienti e il guasto diagnosticato sono in
+[`docs/configuration.md`](./docs/configuration.md).
 
 Per avviare la versione compilata, il TypeScript va prima tradotto in `dist/`:
 
 ```bash
 npm run build            # compila src/ in dist/
-npm start                # avvia dist/server.js
+npm start                # avvia dist/server.js con le variabili già nell'ambiente
+                         # (così parte nel container); in locale:
+node --env-file=config/dev.env dist/server.js
 ```
 
 Altri comandi:
@@ -79,6 +85,7 @@ npm run test:integration # solo i test di integrazione: API e database
 npm run typecheck        # controllo dei tipi su src/ e tests/, senza generare file
 npm run simulate         # con il backend avviato: il simulatore del lettore badge
                          # manda gli scenari di simulator/scenari.json e stampa gli esiti
+npm run simulate:test    # lo stesso, contro il backend avviato con npm run dev:test
 npm run crea-operatore -- <username> <ruolo>   # crea un operatore di prova (chiede la password)
 ```
 
@@ -110,11 +117,13 @@ pagina: ricaricandola si rifà il login.
 ├── package.json          dipendenze e comandi
 ├── tsconfig.json         controllo dei tipi (src/ e tests/)
 ├── tsconfig.build.json   compilazione di src/ in dist/
+├── .env.example          tutte le variabili d'ambiente, senza valori veri
+├── config/               test.env (versionato); dev.env lo crea ognuno, non è versionato
 ├── schema.sql            tabelle del database
 ├── dati_db_test.sql      dati di prova, solo inventati
 ├── public/             console web: index.html, style.css, app.js
 ├── src/
-│   ├── server.ts         avvia l'app sulla porta letta da .env
+│   ├── server.ts         avvia l'app sulla porta letta da PORT
 │   ├── app.ts            monta le rotte e il gestore degli errori
 │   ├── config.ts         legge la configurazione da variabili d'ambiente
 │   ├── db.ts             apre il database e applica schema.sql
