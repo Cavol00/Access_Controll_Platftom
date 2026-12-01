@@ -12,8 +12,8 @@ che li implementa è in `src/controllers/`, i test in `tests/unit/` e `tests/int
 
 **Autenticazione:** `POST /api/access-events` richiede la chiave del lettore
 badge (T10); `GET /api/access-events` richiede il login di un operatore con
-ruolo `admin_sicurezza` (T06, T07). Il responsabile di area arriverà con T18,
-insieme al filtro sulle sue aree.
+ruolo `admin_sicurezza` o `responsabile_area` (T06, T07, T18); il responsabile
+di area riceve solo gli eventi delle sue aree.
 
 ## Convenzioni generali
 
@@ -121,8 +121,13 @@ Motivazioni possibili in `reason`: `autorizzazione valida`, `badge sconosciuto`,
 
 ### `GET /api/access-events`
 
-Restituisce lo storico dei tentativi di accesso, dal più recente. Solo per
-operatori con ruolo `admin_sicurezza`.
+Restituisce lo storico dei tentativi di accesso, dal più recente. Ruoli
+ammessi:
+- `admin_sicurezza`: tutto lo storico;
+- `responsabile_area` (T18, RF7): solo gli eventi dei varchi delle aree a lui
+  assegnate (tabella `area_managers`). Il filtro è fatto nella query SQL, quindi
+  vale anche chiamando l'API a mano. Un responsabile senza aree riceve `[]`; gli
+  eventi su un varco sconosciuto (`area_id` vuoto) non gli arrivano mai.
 
 **Parametri**
 
@@ -136,7 +141,8 @@ operatori con ruolo `admin_sicurezza`.
 |---|---|---|
 | `200 OK` | sempre, anche con storico vuoto | `[ { "id": 2, "badge_code": "BADGE-TEST-006", "result": "ACCESS_DENIED", ... }, { "id": 1, ... } ]` |
 | `401 Unauthorized` | token mancante, inventato o scaduto | `{ "error": "login richiesto" }` |
-| `403 Forbidden` | token valido, ma il ruolo non è `admin_sicurezza` | `{ "error": "Operazione non permessa al tuo ruolo" }` |
+| `200 OK` | `responsabile_area` senza aree assegnate | `[]` |
+| `403 Forbidden` | token valido, ma il ruolo è `admin_tecnico` | `{ "error": "Operazione non permessa al tuo ruolo" }` |
 | `500 Internal Server Error` | database non disponibile | `{ "error": "Errore interno del server" }` |
 
 Lo storico non si modifica: `PUT`, `PATCH` e `DELETE` su `/api/access-events`
@@ -203,6 +209,10 @@ Si lanciano con `npm test`.
 - Ruoli sullo storico (T07) → "senza login: 401", "con un token inventato: 401",
   "con un ruolo non ammesso (admin_tecnico): 403", "con il ruolo giusto
   (admin_sicurezza): 200"
+- Responsabile di area (T18) → `tests/integration/responsabile-storico.test.ts` › vede solo
+  gli eventi della sua area, senza aree riceve `[]`, non vede gli eventi su
+  varco sconosciuto, l'admin sicurezza vede ancora tutto, admin tecnico 403,
+  senza login 401
 - Storico non modificabile → "PUT e DELETE sull'API rispondono 404", "anche dal
   database UPDATE e DELETE vengono rifiutati"
 - Regole di decisione, senza HTTP né database → `tests/unit/accessDecision.test.ts`
