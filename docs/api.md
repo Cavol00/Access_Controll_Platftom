@@ -176,7 +176,7 @@ ruolo non ammesso (403).
 
 ## Test collegati
 
-- Console web (#67) → `tests/console.test.ts` › la pagina HTML con il form di
+- Console web (#67) → `tests/integration/console.test.ts` › la pagina HTML con il form di
   login, script e foglio di stile serviti, 401 sullo storico senza login, 404
   JSON sulle rotte inesistenti
 
