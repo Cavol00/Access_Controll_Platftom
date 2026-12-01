@@ -402,7 +402,14 @@ $("azzera-filtri").addEventListener("click", () => {
   $("form-filtri").reset();
   caricaStorico();
 });
-$("logout").addEventListener("click", () => {
+$("logout").addEventListener("click", async () => {
+  // Il server cancella la sessione (#93): anche se qualcuno avesse copiato il
+  // token, dopo "Esci" non vale più. Se il server non risponde si esce lo stesso.
+  try {
+    await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    // server non raggiungibile: la pagina dimentica comunque il token
+  }
   mostraLogin();
   nascondiMessaggi();
 });

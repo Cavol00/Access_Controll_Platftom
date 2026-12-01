@@ -22,7 +22,13 @@ const valide = { DB_PATH: ":memory:", SIMULATOR_API_KEY: "chiave-di-test" };
 test("configurazione valida: parte e usa i valori ricevuti", () => {
   const r = caricaConfig({ ...valide, PORT: "3100" });
   assert.equal(r.codice, 0, r.err);
-  assert.deepEqual(JSON.parse(r.out), { port: 3100, dbPath: ":memory:", simulatorApiKey: "chiave-di-test" });
+  assert.deepEqual(JSON.parse(r.out), {
+    port: 3100,
+    dbPath: ":memory:",
+    simulatorApiKey: "chiave-di-test",
+    loginMaxAttempts: 5,
+    loginWindowMinutes: 15,
+  });
 });
 
 test("PORT assente o vuota vale 3000 (prima una PORT vuota faceva ascoltare su una porta a caso)", () => {
@@ -41,4 +47,16 @@ test("mancano le variabili obbligatorie: le elenca tutte e si ferma con codice 1
   assert.equal(r.codice, 1);
   assert.match(r.err, /manca DB_PATH/);
   assert.match(r.err, /manca SIMULATOR_API_KEY/);
+});
+
+test("limite dei tentativi di login (#93): configurabile, e un valore non valido ferma l'avvio", () => {
+  const r = caricaConfig({ ...valide, LOGIN_MAX_ATTEMPTS: "3", LOGIN_WINDOW_MINUTES: "10" });
+  assert.equal(r.codice, 0, r.err);
+  const c = JSON.parse(r.out);
+  assert.equal(c.loginMaxAttempts, 3);
+  assert.equal(c.loginWindowMinutes, 10);
+
+  const sbagliata = caricaConfig({ ...valide, LOGIN_MAX_ATTEMPTS: "0" });
+  assert.equal(sbagliata.codice, 1);
+  assert.match(sbagliata.err, /LOGIN_MAX_ATTEMPTS vale "0"/);
 });
