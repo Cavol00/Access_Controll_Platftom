@@ -10,8 +10,9 @@
   <main>
     <h1>Console accessi</h1>
 
-    <!-- Messaggi per l'operatore: errori di login, sessione scaduta, ruolo non ammesso. -->
+    <!-- Messaggi per l'operatore: errori del backend, sessione scaduta, ruolo non ammesso. -->
     <p id="messaggio" class="messaggio" role="alert" hidden></p>
+    <p id="conferma" class="conferma" role="status" hidden></p>
 
     <section id="vista-login">
       <h2>Accesso operatore</h2>
@@ -22,20 +23,83 @@
       </form>
     </section>
 
-    <section id="vista-storico" hidden>
+    <section id="vista-console" hidden>
       <div class="barra">
         <span id="operatore"></span>
-        <button id="aggiorna" type="button">Aggiorna</button>
         <button id="logout" type="button">Esci</button>
       </div>
-      <h2>Storico accessi</h2>
-      <table id="tabella-storico" hidden>
-        <thead>
-          <tr><th>Data e ora</th><th>Badge</th><th>Varco</th><th>Esito</th><th>Motivazione</th></tr>
-        </thead>
-        <tbody id="righe-storico"></tbody>
-      </table>
-      <p id="storico-vuoto" hidden>Nessun tentativo di accesso registrato.</p>
+
+      <!-- Le viste sono tutte visibili a chi ha fatto il login: se il ruolo non è
+           ammesso, è il backend a rispondere 403 e la console mostra il messaggio. -->
+      <nav class="schede">
+        <button type="button" data-vista="storico">Storico</button>
+        <button type="button" data-vista="edifici">Edifici</button>
+        <button type="button" data-vista="aree">Aree</button>
+        <button type="button" data-vista="varchi">Varchi</button>
+        <button type="button" data-vista="dipendenti">Dipendenti e badge</button>
+      </nav>
+
+      <section id="vista-storico" class="vista">
+        <h2>Storico accessi</h2>
+        <button id="aggiorna" type="button">Aggiorna</button>
+        <table id="tabella-storico" hidden>
+          <thead>
+            <tr><th>Data e ora</th><th>Badge</th><th>Varco</th><th>Esito</th><th>Motivazione</th></tr>
+          </thead>
+          <tbody id="righe-storico"></tbody>
+        </table>
+        <p id="storico-vuoto" hidden>Nessun tentativo di accesso registrato.</p>
+      </section>
+
+      <section id="vista-edifici" class="vista" hidden>
+        <h2>Edifici</h2>
+        <form id="form-edificio" class="riga">
+          <label>Nome <input name="name" required></label>
+          <label>Indirizzo <input name="address"></label>
+          <button type="submit">Crea edificio</button>
+        </form>
+        <table><thead><tr><th>Id</th><th>Nome</th><th>Indirizzo</th><th></th></tr></thead>
+          <tbody id="righe-edifici"></tbody></table>
+      </section>
+
+      <section id="vista-aree" class="vista" hidden>
+        <h2>Aree</h2>
+        <form id="form-area" class="riga">
+          <label>Edificio <select name="building_id" id="scelta-edificio" required></select></label>
+          <label>Nome <input name="name" required></label>
+          <button type="submit">Crea area</button>
+        </form>
+        <table><thead><tr><th>Id</th><th>Edificio</th><th>Nome</th><th></th></tr></thead>
+          <tbody id="righe-aree"></tbody></table>
+      </section>
+
+      <section id="vista-varchi" class="vista" hidden>
+        <h2>Varchi</h2>
+        <form id="form-varco" class="riga">
+          <label>Area <select name="area_id" id="scelta-area" required></select></label>
+          <label>Codice <input name="code" required></label>
+          <button type="submit">Crea varco</button>
+        </form>
+        <table><thead><tr><th>Id</th><th>Area</th><th>Codice</th><th></th></tr></thead>
+          <tbody id="righe-varchi"></tbody></table>
+      </section>
+
+      <section id="vista-dipendenti" class="vista" hidden>
+        <h2>Dipendenti e badge</h2>
+        <form id="form-dipendente" class="riga">
+          <label>Nome <input name="name" required></label>
+          <label>Email <input name="email" type="email" required></label>
+          <label>Codice badge (facoltativo) <input name="badge_code"></label>
+          <button type="submit">Crea dipendente</button>
+        </form>
+        <form id="form-badge" class="riga">
+          <label>Dipendente <select name="employee_id" id="scelta-dipendente" required></select></label>
+          <label>Codice badge <input name="code" required></label>
+          <button type="submit">Assegna badge</button>
+        </form>
+        <table><thead><tr><th>Id</th><th>Nome</th><th>Email</th><th>Badge</th><th>Stato badge</th><th></th></tr></thead>
+          <tbody id="righe-dipendenti"></tbody></table>
+      </section>
     </section>
   </main>
   <script src="app.js"></script>

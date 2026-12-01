@@ -12,3 +12,10 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; }
 tr.negato { background: #fdecea; }
 tr.negato .esito { color: #b3261e; font-weight: bold; }
 tr.concesso .esito { color: #1b6e2e; }
+select { font: inherit; padding: 6px 10px; }
+.conferma { padding: 8px 12px; border-radius: 4px; background: #e6f4ea; color: #1b6e2e; }
+.schede { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0; }
+.schede button.attiva { font-weight: bold; border-bottom: 3px solid #1a73e8; }
+form.riga { flex-direction: row; flex-wrap: wrap; align-items: flex-end; max-width: none; margin-bottom: 12px; }
+td button { padding: 2px 8px; }
+tr.disattivo td { color: #777; }

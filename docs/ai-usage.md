@@ -826,3 +826,39 @@ riceverebbe un `500` generico invece di un messaggio che spiega cosa fare.
 
 **Dati sensibili nei prompt**: nessuno; nomi ed email inventati
 (`@example.test`).
+
+## Caso 26 — Console: viste di configurazione (T15)
+
+**Data**: 01/12/2026 — **Chi**: Gianmarco Tonelli
+
+**Dove**: `public/index.html`, `public/app.js`, `public/style.css`,
+`tests/integration/console.test.ts`, README e `docs/api.md`.
+
+**Cosa abbiamo chiesto**: a Claude Code di estendere la console della #67 con
+le viste per edifici, aree, varchi, dipendenti e badge, senza framework, senza
+regole sui ruoli nel codice della pagina e mostrando gli errori del backend.
+
+**Cosa abbiamo ottenuto**: schede di navigazione, una funzione `api()` unica
+che gestisce token, 401 (ritorno al login) ed errori (mostra il campo `error`),
+tabelle riempite con `textContent`, form di creazione e pulsanti di
+eliminazione o disattivazione; 2 test nuovi.
+
+**Cosa abbiamo verificato e come**:
+- `npm run typecheck` pulito, `npm test` 136/136 (2 nuovi)
+- nel browser, con un database di prova: login come amministratore sicurezza,
+  creazione di un edificio ("Edificio creato." e riga in tabella), elenco dei
+  varchi con il nome dell'area, assegnazione di un secondo badge a un
+  dipendente → messaggio del backend "il dipendente ha già il badge
+  BADGE-TEST-001: un dipendente può avere un solo badge"
+- con curl: `DELETE /api/buildings/3` → 204, edificio con aree → 409 con
+  messaggio, operatore `admin_tecnico` → 403 "Operazione non permessa al tuo ruolo"
+
+**Esito**: tenuto, con una correzione.
+
+**Cosa abbiamo tenuto o corretto, e perché**: il test che verifica l'assenza di
+`innerHTML` falliva perché cercava la parola anche nei commenti che spiegano di
+non usarla; ora cerca l'assegnazione (`.innerHTML =`). Il controllo che il
+codice della pagina non citi nessun ruolo è un test: così una regola di
+autorizzazione scritta per sbaglio nella console viene fermata.
+
+**Dati sensibili nei prompt**: nessuno; operatori e dati di prova.

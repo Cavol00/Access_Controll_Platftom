@@ -1,6 +1,10 @@
-// Console web minima (#67): login dell'operatore e storico degli accessi.
-// La pagina è servita dal backend stesso, quindi le fetch usano percorsi
-// relativi (stessa origine, niente CORS).
+// Console web: login, storico accessi (#67) e configurazione (T15): edifici,
+// aree, varchi, dipendenti e badge. La pagina è servita dal backend stesso,
+// quindi le fetch usano percorsi relativi (stessa origine, niente CORS).
+//
+// Regola: nella console non c'è nessuna regola di autorizzazione. Ogni vista è
+// raggiungibile da chi ha fatto il login; se il ruolo non è ammesso è il
+// backend a rispondere 403, e la console mostra il suo messaggio.
 
 // Il token del login resta solo in questa variabile: ricaricando la pagina
 // si perde e bisogna rifare il login. Non va scritto nel codice né salvato.
@@ -9,17 +13,25 @@ let token = null;
 const $ = (id) => document.getElementById(id);
 
 function mostraMessaggio(testo) {
+  $("conferma").hidden = true;
   $("messaggio").textContent = testo;
   $("messaggio").hidden = false;
 }
 
-function nascondiMessaggio() {
+function mostraConferma(testo) {
   $("messaggio").hidden = true;
+  $("conferma").textContent = testo;
+  $("conferma").hidden = false;
+}
+
+function nascondiMessaggi() {
+  $("messaggio").hidden = true;
+  $("conferma").hidden = true;
 }
 
 function mostraLogin() {
   token = null;
-  $("vista-storico").hidden = true;
+  $("vista-console").hidden = true;
   $("vista-login").hidden = false;
   $("password").value = "";
 }
@@ -33,6 +45,36 @@ async function erroreDalServer(res, riserva) {
   } catch {
     return riserva;
   }
+}
+
+/**
+ * Chiamata all'API con il token. Restituisce il corpo JSON se la risposta è
+ * ok, altrimenti mostra il messaggio del backend e restituisce null.
+ * Un 401 vuol dire sessione scaduta: si torna al login.
+ */
+async function api(metodo, percorso, corpo) {
+  const opzioni = { method: metodo, headers: { Authorization: `Bearer ${token}` } };
+  if (corpo !== undefined) {
+    opzioni.headers["Content-Type"] = "application/json";
+    opzioni.body = JSON.stringify(corpo);
+  }
+  let res;
+  try {
+    res = await fetch(percorso, opzioni);
+  } catch {
+    mostraMessaggio("Server non raggiungibile.");
+    return null;
+  }
+  if (res.status === 401) {
+    mostraLogin();
+    mostraMessaggio("Sessione scaduta o non valida: rifai il login.");
+    return null;
+  }
+  if (!res.ok) {
+    mostraMessaggio(await erroreDalServer(res, `Errore ${res.status}`));
+    return null;
+  }
+  return res.status === 204 ? {} : res.json();
 }
 
 async function login(username, password) {
@@ -54,76 +96,218 @@ async function login(username, password) {
   }
   const sessione = await res.json();
   token = sessione.token;
-  nascondiMessaggio();
+  nascondiMessaggi();
   $("operatore").textContent = `${sessione.username} (${sessione.role})`;
   $("vista-login").hidden = true;
-  $("vista-storico").hidden = false;
-  await caricaStorico();
+  $("vista-console").hidden = false;
+  await apriVista("storico");
 }
 
+// ---- Tabelle -------------------------------------------------------------
+
+/**
+ * Riempie una tabella. `celle(riga)` restituisce i testi delle celle;
+ * `azioni(riga)` restituisce i pulsanti dell'ultima colonna. Sempre
+ * textContent, mai innerHTML: un nome con dentro dell'HTML resta testo.
+ */
+function riempiTabella(idCorpo, righe, celle, azioni, classe) {
+  const corpo = $(idCorpo);
+  corpo.replaceChildren();
+  for (const riga of righe) {
+    const tr = document.createElement("tr");
+    if (classe) tr.className = classe(riga);
+    for (const testo of celle(riga)) {
+      const td = document.createElement("td");
+      td.textContent = testo ?? "";
+      tr.append(td);
+    }
+    if (azioni) {
+      const td = document.createElement("td");
+      for (const p of azioni(riga)) td.append(p);
+      tr.append(td);
+    }
+    corpo.append(tr);
+  }
+}
+
+function pulsante(testo, azione) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = testo;
+  b.addEventListener("click", azione);
+  return b;
+}
+
+function riempiScelta(idSelect, voci, etichetta) {
+  const select = $(idSelect);
+  select.replaceChildren();
+  for (const voce of voci) {
+    const opzione = document.createElement("option");
+    opzione.value = String(voce.id);
+    opzione.textContent = etichetta(voce);
+    select.append(opzione);
+  }
+}
+
+/** Elimina una risorsa e, se il backend risponde ok, ricarica la vista. */
+async function elimina(percorso, descrizione, ricarica) {
+  if (!confirm(`Eliminare ${descrizione}?`)) return;
+  if ((await api("DELETE", percorso)) !== null) {
+    mostraConferma(`Eliminato: ${descrizione}.`);
+    await ricarica();
+  }
+}
+
+// ---- Storico ---------------------------------------------------------------
+
 async function caricaStorico() {
-  let res;
-  try {
-    res = await fetch("/api/access-events", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  } catch {
-    mostraMessaggio("Server non raggiungibile.");
-    return;
-  }
-  if (res.status === 401) {
-    mostraLogin();
-    mostraMessaggio("Sessione scaduta o non valida: rifai il login.");
-    return;
-  }
-  if (res.status === 403) {
+  const eventi = await api("GET", "/api/access-events");
+  if (eventi === null) {
     $("tabella-storico").hidden = true;
     $("storico-vuoto").hidden = true;
-    mostraMessaggio("Il tuo ruolo non è ammesso a vedere lo storico degli accessi.");
     return;
   }
-  if (!res.ok) {
-    mostraMessaggio(await erroreDalServer(res, "Errore nel caricamento dello storico."));
-    return;
-  }
-  nascondiMessaggio();
-  mostraStorico(await res.json());
+  mostraStorico(eventi);
 }
 
 function mostraStorico(eventi) {
-  const righe = $("righe-storico");
-  righe.replaceChildren();
-  for (const evento of eventi) {
-    const tr = document.createElement("tr");
-    const concesso = evento.result === "ACCESS_GRANTED";
-    tr.className = concesso ? "concesso" : "negato";
-    const celle = [
-      new Date(evento.requested_at).toLocaleString("it-IT"),
-      evento.badge_code,
-      evento.door_code,
-      concesso ? "Concesso" : "Negato",
-      evento.reason,
-    ];
-    celle.forEach((testo, i) => {
-      const td = document.createElement("td");
-      // textContent, non innerHTML: un codice badge che contiene HTML viene
-      // mostrato come testo e non eseguito.
-      td.textContent = testo;
-      if (i === 3) td.className = "esito";
-      tr.append(td);
-    });
-    righe.append(tr);
-  }
+  riempiTabella(
+    "righe-storico",
+    eventi,
+    (e) => [
+      new Date(e.requested_at).toLocaleString("it-IT"),
+      e.badge_code,
+      e.door_code,
+      e.result === "ACCESS_GRANTED" ? "Concesso" : "Negato",
+      e.reason,
+    ],
+    null,
+    // Negati e concessi si distinguono a colpo d'occhio (voce 8 del backlog).
+    (e) => (e.result === "ACCESS_GRANTED" ? "concesso" : "negato"),
+  );
+  for (const tr of $("righe-storico").children) tr.children[3].className = "esito";
   $("tabella-storico").hidden = eventi.length === 0;
   $("storico-vuoto").hidden = eventi.length !== 0;
 }
 
+// ---- Edifici, aree, varchi (API della T08) --------------------------------
+
+async function caricaEdifici() {
+  const edifici = await api("GET", "/api/buildings");
+  if (edifici === null) return;
+  riempiTabella("righe-edifici", edifici, (b) => [b.id, b.name, b.address], (b) => [
+    pulsante("Elimina", () => elimina(`/api/buildings/${b.id}`, `l'edificio ${b.name}`, caricaEdifici)),
+  ]);
+}
+
+async function caricaAree() {
+  const edifici = await api("GET", "/api/buildings");
+  if (edifici === null) return;
+  const aree = await api("GET", "/api/areas");
+  if (aree === null) return;
+  const nomeEdificio = new Map(edifici.map((b) => [b.id, b.name]));
+  riempiScelta("scelta-edificio", edifici, (b) => b.name);
+  riempiTabella("righe-aree", aree, (a) => [a.id, nomeEdificio.get(a.building_id) ?? a.building_id, a.name], (a) => [
+    pulsante("Elimina", () => elimina(`/api/areas/${a.id}`, `l'area ${a.name}`, caricaAree)),
+  ]);
+}
+
+async function caricaVarchi() {
+  const aree = await api("GET", "/api/areas");
+  if (aree === null) return;
+  const varchi = await api("GET", "/api/doors");
+  if (varchi === null) return;
+  const nomeArea = new Map(aree.map((a) => [a.id, a.name]));
+  riempiScelta("scelta-area", aree, (a) => a.name);
+  riempiTabella("righe-varchi", varchi, (d) => [d.id, nomeArea.get(d.area_id) ?? d.area_id, d.code], (d) => [
+    pulsante("Elimina", () => elimina(`/api/doors/${d.id}`, `il varco ${d.code}`, caricaVarchi)),
+  ]);
+}
+
+// ---- Dipendenti e badge (API della T09) -----------------------------------
+
+async function caricaDipendenti() {
+  const dipendenti = await api("GET", "/api/employees");
+  if (dipendenti === null) return;
+  // Nella scelta di "Assegna badge" compaiono tutti: se il dipendente ha già
+  // un badge è il backend a rispondere 409, e la console mostra il messaggio.
+  riempiScelta("scelta-dipendente", dipendenti, (e) => e.name);
+  riempiTabella(
+    "righe-dipendenti",
+    dipendenti,
+    (e) => [e.id, e.name, e.email, e.badge?.code ?? "—", e.badge ? (e.badge.active ? "attivo" : "disattivato") : ""],
+    (e) => (e.badge && e.badge.active ? [pulsante("Disattiva badge", () => disattivaBadge(e.badge))] : []),
+    (e) => (e.badge && !e.badge.active ? "disattivo" : ""),
+  );
+}
+
+async function disattivaBadge(badge) {
+  if (!confirm(`Disattivare il badge ${badge.code}?`)) return;
+  if ((await api("POST", `/api/badges/${badge.id}/deactivate`)) !== null) {
+    mostraConferma(`Badge ${badge.code} disattivato.`);
+    await caricaDipendenti();
+  }
+}
+
+// ---- Form di creazione -----------------------------------------------------
+
+/**
+ * Collega un form a una POST. `corpo(dati)` costruisce il JSON dai campi.
+ * Gli id scelti nelle tendine diventano numeri: il backend li vuole interi.
+ */
+function collegaForm(idForm, percorso, corpo, ricarica, conferma) {
+  $(idForm).addEventListener("submit", async (evento) => {
+    evento.preventDefault(); // senza, il browser ricaricherebbe la pagina
+    const form = evento.target;
+    const dati = Object.fromEntries(new FormData(form));
+    const url = typeof percorso === "function" ? percorso(dati) : percorso;
+    if ((await api("POST", url, corpo(dati))) !== null) {
+      form.reset();
+      await ricarica();
+      mostraConferma(conferma);
+    }
+  });
+}
+
+collegaForm("form-edificio", "/api/buildings",
+  (d) => ({ name: d.name, ...(d.address ? { address: d.address } : {}) }), caricaEdifici, "Edificio creato.");
+collegaForm("form-area", "/api/areas",
+  (d) => ({ building_id: Number(d.building_id), name: d.name }), caricaAree, "Area creata.");
+collegaForm("form-varco", "/api/doors",
+  (d) => ({ area_id: Number(d.area_id), code: d.code }), caricaVarchi, "Varco creato.");
+collegaForm("form-dipendente", "/api/employees",
+  (d) => ({ name: d.name, email: d.email, ...(d.badge_code ? { badge_code: d.badge_code } : {}) }),
+  caricaDipendenti, "Dipendente creato.");
+collegaForm("form-badge", (d) => `/api/employees/${d.employee_id}/badge`,
+  (d) => ({ code: d.code }), caricaDipendenti, "Badge assegnato.");
+
+// ---- Navigazione -----------------------------------------------------------
+
+const viste = {
+  storico: caricaStorico,
+  edifici: caricaEdifici,
+  aree: caricaAree,
+  varchi: caricaVarchi,
+  dipendenti: caricaDipendenti,
+};
+
+async function apriVista(nome) {
+  nascondiMessaggi();
+  for (const sezione of document.querySelectorAll(".vista")) sezione.hidden = sezione.id !== `vista-${nome}`;
+  for (const b of document.querySelectorAll(".schede button")) b.classList.toggle("attiva", b.dataset.vista === nome);
+  await viste[nome]();
+}
+
+for (const b of document.querySelectorAll(".schede button")) {
+  b.addEventListener("click", () => apriVista(b.dataset.vista));
+}
+
 $("form-login").addEventListener("submit", (evento) => {
-  evento.preventDefault(); // senza, il browser ricaricherebbe la pagina
+  evento.preventDefault();
   login($("username").value.trim(), $("password").value);
 });
 $("aggiorna").addEventListener("click", caricaStorico);
 $("logout").addEventListener("click", () => {
   mostraLogin();
-  nascondiMessaggio();
+  nascondiMessaggi();
 });
