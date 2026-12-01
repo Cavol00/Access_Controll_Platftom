@@ -862,3 +862,39 @@ codice della pagina non citi nessun ruolo è un test: così una regola di
 autorizzazione scritta per sbaglio nella console viene fermata.
 
 **Dati sensibili nei prompt**: nessuno; operatori e dati di prova.
+
+## Caso 27 — Console: autorizzazioni e filtri dello storico (T20)
+
+**Data**: 01/12/2026 — **Chi**: Nicolò Florean
+
+**Dove**: `public/index.html`, `public/app.js`, `tests/integration/console.test.ts`,
+README e `docs/api.md`.
+
+**Cosa abbiamo chiesto**: a Claude Code le viste per creare e revocare le
+autorizzazioni e i filtri dello storico che usano i parametri della T14, senza
+scrivere nella console regole sui ruoli.
+
+**Cosa abbiamo ottenuto**: il form dei filtri (manda solo i campi compilati con
+`URLSearchParams`), la scheda Autorizzazioni con creazione, revoca dalla tabella
+o per id, e suggerimenti di badge e aree letti solo se il backend lo permette;
+1 test nuovo.
+
+**Cosa abbiamo verificato e come**:
+- `npm run typecheck` pulito, `npm test` 137/137
+- nel browser, con un database di prova e lo storico del simulatore (10/10):
+  - amministratore: filtro "negati" → solo righe rosse "Negato"; creata
+    l'autorizzazione badge 4 / area 3 ("Autorizzazione creata."); revocata la
+    numero 1 ("revocata il 01/12/2026" in tabella)
+  - responsabile dell'area 1: lo storico mostra solo eventi di `VARCO-UFF-NORD`
+    (con curl: 4 eventi, tutti area 1); autorizzazione sull'area 1 creata;
+    sull'area 2 il messaggio del backend "puoi gestire le autorizzazioni solo
+    delle tue aree"
+
+**Esito**: tenuto, con una correzione.
+
+**Cosa abbiamo tenuto o corretto, e perché**: provando nel browser, dopo "Esci"
+e il login del responsabile il filtro "negati" scelto dall'amministratore era
+ancora impostato: l'operatore successivo vedeva lo storico filtrato senza
+saperlo. Ora `mostraLogin()` azzera il form dei filtri.
+
+**Dati sensibili nei prompt**: nessuno; operatori e dati di prova.

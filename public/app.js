@@ -1,5 +1,5 @@
-// Console web: login, storico accessi (#67) e configurazione (T15): edifici,
-// aree, varchi, dipendenti e badge. La pagina è servita dal backend stesso,
+// Console web: login, storico accessi (#67), configurazione (T15: edifici,
+// aree, varchi, dipendenti e badge), autorizzazioni e filtri sullo storico (T20). La pagina è servita dal backend stesso,
 // quindi le fetch usano percorsi relativi (stessa origine, niente CORS).
 //
 // Regola: nella console non c'è nessuna regola di autorizzazione. Ogni vista è
@@ -31,6 +31,8 @@ function nascondiMessaggi() {
 
 function mostraLogin() {
   token = null;
+  // I filtri dello storico non passano all'operatore successivo.
+  $("form-filtri").reset();
   $("vista-console").hidden = true;
   $("vista-login").hidden = false;
   $("password").value = "";
@@ -160,8 +162,24 @@ async function elimina(percorso, descrizione, ricarica) {
 
 // ---- Storico ---------------------------------------------------------------
 
+/**
+ * Costruisce la query string dei filtri (T14) con i soli campi compilati: il
+ * backend rifiuta i filtri vuoti con 400. URLSearchParams codifica i valori,
+ * così un badge con caratteri speciali arriva intatto.
+ */
+function queryFiltri() {
+  const parametri = new URLSearchParams();
+  for (const [nome, valore] of new FormData($("form-filtri"))) {
+    if (String(valore).trim() !== "") parametri.set(nome, String(valore).trim());
+  }
+  const testo = parametri.toString();
+  return testo ? `?${testo}` : "";
+}
+
 async function caricaStorico() {
-  const eventi = await api("GET", "/api/access-events");
+  // Un responsabile di area riceve solo gli eventi delle sue aree: lo decide il
+  // backend (T18), la console mostra quello che arriva.
+  const eventi = await api("GET", `/api/access-events${queryFiltri()}`);
   if (eventi === null) {
     $("tabella-storico").hidden = true;
     $("storico-vuoto").hidden = true;
@@ -249,6 +267,64 @@ async function disattivaBadge(badge) {
   }
 }
 
+// ---- Autorizzazioni (API della T12, T13 e T19) -----------------------------
+
+/** GET senza messaggi d'errore: serve solo per i suggerimenti dei campi. */
+async function leggiSeConsentito(percorso) {
+  try {
+    const res = await fetch(percorso, { headers: { Authorization: `Bearer ${token}` } });
+    return res.ok ? res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+function riempiSuggerimenti(idDatalist, voci, etichetta) {
+  const lista = $(idDatalist);
+  lista.replaceChildren();
+  for (const voce of voci ?? []) {
+    const opzione = document.createElement("option");
+    opzione.value = String(voce.id);
+    opzione.label = etichetta(voce);
+    lista.append(opzione);
+  }
+}
+
+async function caricaAutorizzazioni() {
+  // Suggerimenti per i campi: se il ruolo non può leggere gli elenchi, il
+  // backend risponde 403 e i campi restano senza suggerimenti.
+  const dipendenti = await leggiSeConsentito("/api/employees");
+  const aree = await leggiSeConsentito("/api/areas");
+  const badge = (dipendenti ?? []).filter((e) => e.badge).map((e) => ({ ...e.badge, nome: e.name }));
+  riempiSuggerimenti("elenco-badge", badge, (b) => `${b.code} · ${b.nome}`);
+  riempiSuggerimenti("elenco-aree", aree, (a) => a.name);
+
+  const codiceBadge = new Map(badge.map((b) => [b.id, b.code]));
+  const nomeArea = new Map((aree ?? []).map((a) => [a.id, a.name]));
+  const elenco = await api("GET", "/api/authorizations");
+  if (elenco === null) {
+    $("righe-autorizzazioni").replaceChildren();
+    return;
+  }
+  const data = (iso) => (iso ? new Date(iso).toLocaleDateString("it-IT") : "—");
+  riempiTabella(
+    "righe-autorizzazioni",
+    elenco,
+    (a) => [a.id, codiceBadge.get(a.badge_id) ?? a.badge_id, nomeArea.get(a.area_id) ?? a.area_id,
+      data(a.valid_from), data(a.valid_to), a.revoked_at ? `revocata il ${data(a.revoked_at)}` : "attiva"],
+    (a) => (a.revoked_at ? [] : [pulsante("Revoca", () => revoca(a.id))]),
+    (a) => (a.revoked_at ? "disattivo" : ""),
+  );
+}
+
+async function revoca(id) {
+  if (!confirm(`Revocare l'autorizzazione ${id}?`)) return;
+  if ((await api("POST", `/api/authorizations/${id}/revoke`)) !== null) {
+    await caricaAutorizzazioni();
+    mostraConferma(`Autorizzazione ${id} revocata: vale dalla prossima richiesta di accesso.`);
+  }
+}
+
 // ---- Form di creazione -----------------------------------------------------
 
 /**
@@ -278,6 +354,16 @@ collegaForm("form-varco", "/api/doors",
 collegaForm("form-dipendente", "/api/employees",
   (d) => ({ name: d.name, email: d.email, ...(d.badge_code ? { badge_code: d.badge_code } : {}) }),
   caricaDipendenti, "Dipendente creato.");
+collegaForm("form-autorizzazione", "/api/authorizations",
+  (d) => ({
+    badge_id: Number(d.badge_id),
+    area_id: Number(d.area_id),
+    ...(d.valid_from ? { valid_from: d.valid_from } : {}),
+    ...(d.valid_to ? { valid_to: d.valid_to } : {}),
+  }),
+  caricaAutorizzazioni, "Autorizzazione creata.");
+collegaForm("form-revoca", (d) => `/api/authorizations/${d.id}/revoke`,
+  () => undefined, caricaAutorizzazioni, "Autorizzazione revocata: vale dalla prossima richiesta di accesso.");
 collegaForm("form-badge", (d) => `/api/employees/${d.employee_id}/badge`,
   (d) => ({ code: d.code }), caricaDipendenti, "Badge assegnato.");
 
@@ -289,6 +375,7 @@ const viste = {
   aree: caricaAree,
   varchi: caricaVarchi,
   dipendenti: caricaDipendenti,
+  autorizzazioni: caricaAutorizzazioni,
 };
 
 async function apriVista(nome) {
@@ -307,6 +394,14 @@ $("form-login").addEventListener("submit", (evento) => {
   login($("username").value.trim(), $("password").value);
 });
 $("aggiorna").addEventListener("click", caricaStorico);
+$("form-filtri").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  caricaStorico();
+});
+$("azzera-filtri").addEventListener("click", () => {
+  $("form-filtri").reset();
+  caricaStorico();
+});
 $("logout").addEventListener("click", () => {
   mostraLogin();
   nascondiMessaggi();
