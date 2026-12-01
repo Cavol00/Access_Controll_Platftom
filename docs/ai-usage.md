@@ -717,3 +717,70 @@ anche `config/dev.env` della #71.
 | la revoca di un'autorizzazione della sua area vale dalla richiesta successiva | integrazione | `ACCESS_GRANTED` prima, `ACCESS_DENIED` dopo | tenuto | terzo punto; l'autorizzazione è creata dall'admin, quindi conta l'area, non chi l'ha creata |
 | non può revocare un'autorizzazione di un'area non sua | integrazione (negativo) | fallisce senza `checkArea` | tenuto | la revoca è protetta come la creazione |
 | l'amministratore sicurezza continua a gestire qualunque area | integrazione (regressione) | passa con e senza `checkArea` | tenuto | protegge il comportamento della T12 |
+
+## Caso 24 — Consultazione dello storico con filtri (T14, #24)
+
+**Data**: 01/12/2026 — **Chi**: Dario D'Alessandro, con Claude Code (Claude Opus 5.5)
+
+- **Dove**: `src/repositories/accessEvents.repository.ts` (`find` con
+  `EventFilters`, al posto di `findAll` e `findByManager`),
+  `src/services/accessEvents.service.ts` (`parseFilters`, `listEvents`),
+  `src/controllers/accessEvents.controller.ts` (passa `req.query`),
+  `tests/integration/storico-filtri.test.ts`, `docs/api.md`.
+- **Chiesto**: a Claude Code abbiamo dato la issue #24 e il codice della T18.
+  Abbiamo chiesto filtri in query string su `GET /api/access-events` (`badge`,
+  `door`, `area`, `from`, `to`, `result`), combinabili tra loro e con la
+  restrizione per aree del responsabile, query sempre parametrizzate, `400` con
+  messaggio chiaro per i valori non validi, nessuna rotta di modifica, test per
+  ogni filtro.
+- **Ottenuto**:
+  - una sola funzione `find(filters, managerId?)` nel repository, che compone
+    il `WHERE` con pezzi di testo fissi e mette ogni valore in un parametro `?`;
+  - la validazione in `parseFilters`, con `400` anche per filtri sconosciuti,
+    ripetuti o vuoti (un errore di battitura non deve restituire tutto lo
+    storico);
+  - 23 test di integrazione e la documentazione in `api.md`.
+- **Verificato**:
+  - `npm run typecheck` senza errori; `npm test` passato da 89 a 112, 0 falliti;
+    il test esistente "PUT e DELETE sull'API rispondono 404" passa ancora;
+  - controprova 1: tolto dal repository il filtro `result`, falliscono 4 test
+    (solo negati, solo concessi, filtro combinato, negati del responsabile);
+  - controprova 2: ignorata la restrizione del responsabile, falliscono 2 test
+    (negati dell'area 1, area non sua → `[]`);
+  - prima delle controprove abbiamo copiato i file (lezione del Caso 22) e
+    dopo li abbiamo confrontati con `diff`: identici, 112/112;
+  - un valore come `' OR '1'='1` nel filtro `badge` restituisce `[]`: è
+    trattato come testo, non entra nella query.
+- **Esito**: tenuto, con una correzione.
+- **Perché / correzione**: nella prima versione `to=2026-11-03` diventava
+  `2026-11-03T00:00:00.000Z`, cioè la mezzanotte iniziale: l'evento delle 08:00
+  del 03/11 restava fuori. Tutti i test passavano, perché usavano date con
+  l'ora. L'abbiamo visto provando `?from=2026-11-02&to=2026-11-03`, che
+  restituiva solo il 02/11. Corretto: con la sola data, `to` vale fino a
+  `23:59:59.999` di quel giorno (UTC). Aggiunto il test, che senza la
+  correzione fallisce (controprova 3).
+
+### Log dei test generati (T14)
+
+| Test | Tipo | Verificato come | Esito | Perché |
+|---|---|---|---|---|
+| senza filtri restituisce tutto lo storico | integrazione (regressione) | passa, 5 eventi dal più recente | tenuto | i filtri non cambiano il comportamento di prima |
+| badge / door / area | integrazione | controlla i campi di ogni riga, non solo il numero | tenuto | ogni filtro restituisce solo eventi che lo soddisfano |
+| from e to, anche aperti da un lato | integrazione | estremi compresi | tenuto | periodo richiesto dalla issue |
+| to con la sola data | integrazione | fallisce senza la correzione | aggiunto dopo la correzione | copre il caso che i primi test non vedevano |
+| result=ACCESS_DENIED / ACCESS_GRANTED | integrazione | fallisce senza il filtro result | tenuto | "filtrando per negati tornano solo ACCESS_DENIED" |
+| filtri combinati | integrazione | fallisce senza il filtro result | tenuto | i filtri vanno in AND |
+| nessuna corrispondenza → `[]` | integrazione | passa | tenuto | 200 con lista vuota, non 404 |
+| valore con SQL dentro | integrazione (sicurezza) | restituisce `[]` | tenuto | dimostra la query parametrizzata |
+| responsabile: negati della sua area, area non sua → `[]` | integrazione | fallisce senza la restrizione | tenuto | i filtri non scavalcano la T18 |
+| 8 casi di filtro non valido → 400 | integrazione (negativo) | controlla anche il messaggio | tenuto | errori comprensibili, non 500 |
+| senza login → 401 | integrazione (negativo) | passa | tenuto | regressione su T07 |
+
+### Feature sviluppata con l'AI — revisione del team (T14)
+
+- **Feature**: T14, consultazione dello storico con filtri (#24).
+- **Generata da**: Claude Code, su richiesta del team, con la specifica della
+  #24.
+- **Letta riga per riga da**: Dario (da confermare prima del merge).
+- **Revisionata da**: Gianmarco, nella PR; qui va scritto cosa è cambiato
+  durante la review.

@@ -138,6 +138,20 @@ ammessi:
 | Nome | In | Tipo | Obbligatorio | Descrizione |
 |---|---|---|---|---|
 | `Authorization` | header | testo | sì | `Bearer <token>`, con il token ricevuto da `POST /api/auth/login` |
+| `badge` | query | testo | no | solo gli eventi di questo codice badge (uguaglianza esatta) |
+| `door` | query | testo | no | solo gli eventi di questo codice varco |
+| `area` | query | numero | no | solo gli eventi dei varchi di quest'area (id intero positivo) |
+| `from` | query | data ISO 8601 | no | solo gli eventi con `requested_at` uguale o successivo |
+| `to` | query | data ISO 8601 | no | solo gli eventi con `requested_at` uguale o precedente; con la sola data (`2026-11-03`) vale fino alla fine di quel giorno, in UTC |
+| `result` | query | testo | no | `ACCESS_GRANTED` oppure `ACCESS_DENIED` |
+
+**Filtri (T14).** Sono tutti facoltativi e si combinano in AND, per esempio
+`?badge=BADGE-TEST-001&result=ACCESS_DENIED&from=2026-11-01`. Per un
+`responsabile_area` si sommano alla restrizione sulle sue aree: un'area non sua
+dà `[]`, non un errore. I valori vanno nei parametri della query SQL, mai
+concatenati nel testo. Un filtro sconosciuto, ripetuto o vuoto dà `400`
+invece di essere ignorato: con un errore di battitura (`?resul=...`) lo storico
+completo sembrerebbe filtrato.
 
 **Risposte**
 
@@ -146,6 +160,8 @@ ammessi:
 | `200 OK` | sempre, anche con storico vuoto | `[ { "id": 2, "badge_code": "BADGE-TEST-006", "result": "ACCESS_DENIED", ... }, { "id": 1, ... } ]` |
 | `401 Unauthorized` | token mancante, inventato o scaduto | `{ "error": "login richiesto" }` |
 | `200 OK` | `responsabile_area` senza aree assegnate | `[]` |
+| `200 OK` | nessun evento soddisfa i filtri | `[]` |
+| `400 Bad Request` | filtro non valido: data non ISO, `from` dopo `to`, `result` diverso dai due valori, `area` non numerica, filtro sconosciuto, ripetuto o vuoto | `{ "error": "result deve essere ACCESS_GRANTED o ACCESS_DENIED" }` |
 | `403 Forbidden` | token valido, ma il ruolo è `admin_tecnico` | `{ "error": "Operazione non permessa al tuo ruolo" }` |
 | `500 Internal Server Error` | database non disponibile | `{ "error": "Errore interno del server" }` |
 
@@ -222,6 +238,13 @@ Si lanciano con `npm test`.
   gli eventi della sua area, senza aree riceve `[]`, non vede gli eventi su
   varco sconosciuto, l'admin sicurezza vede ancora tutto, admin tecnico 403,
   senza login 401
+- Storico con filtri (T14) → `tests/integration/storico-filtri.test.ts` › senza filtri
+  tutto lo storico; badge, varco, area, periodo (anche aperto da un lato e con
+  la sola data in `to`), solo negati e solo concessi; filtri combinati; nessuna
+  corrispondenza `[]`; un valore con SQL dentro trattato come testo; il
+  responsabile filtra solo nelle sue aree e un'area non sua dà `[]`; 400 per
+  date non valide, periodo al contrario, esito inventato, area non numerica,
+  filtro sconosciuto, ripetuto o vuoto; 401 senza login
 - Storico non modificabile → "PUT e DELETE sull'API rispondono 404", "anche dal
   database UPDATE e DELETE vengono rifiutati"
 - Regole di decisione, senza HTTP né database → `tests/unit/accessDecision.test.ts`
