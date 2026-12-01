@@ -108,6 +108,19 @@ tentativi negati evidenziati in rosso. Un operatore `admin_tecnico` entra ma
 riceve il messaggio di ruolo non ammesso. Il token del login resta solo nella
 pagina: ricaricandola si rifà il login.
 
+## Container e Kubernetes
+
+Il backend ha un `Dockerfile` e i manifest per MicroK8s in `k8s/`:
+
+```bash
+docker build -t lecucciole/backend:1.0.0 .
+docker run --rm -p 3000:3000 -e DB_PATH=/app/data/access-control.sqlite \
+  -e SIMULATOR_API_KEY=chiave-di-prova lecucciole/backend:1.0.0
+```
+
+Pubblicazione sul registry di MicroK8s, `kubectl apply` dei manifest e
+verifica sono in [`docs/deploy-microk8s.md`](./docs/deploy-microk8s.md).
+
 ## Struttura del repository
 
 ```
@@ -133,6 +146,8 @@ pagina: ricaricandola si rifà il login.
 │   ├── domain/           motore di decisione degli accessi (funzione pura)
 │   ├── middleware/       controlli prima delle rotte (chiave del lettore badge)
 │   └── repositories/     unico punto che contiene SQL
+├── Dockerfile          immagine del backend (vedi docs/deploy-microk8s.md)
+├── k8s/                manifest Kubernetes per MicroK8s
 ├── scripts/              comandi di servizio (crea-operatore)
 ├── simulator/            simulatore del lettore badge (scenari in scenari.json)
 ├── tests/

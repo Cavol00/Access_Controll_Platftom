@@ -1,0 +1,13 @@
+# Progetto: Access Control Platform  ·  Team: LeCucciole  ·  v1.0.0
+#
+# Parametri NON sensibili del backend. Diventano variabili d'ambiente del
+# container grazie a envFrom nel Deployment. Sono gli stessi nomi letti da
+# src/config.ts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+data:
+  PORT: "3000"
+  # Il file sta nel volume persistente montato su /app/data (pvc-backend.yaml).
+  DB_PATH: "/app/data/access-control.sqlite"

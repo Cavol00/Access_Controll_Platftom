@@ -516,3 +516,35 @@ sono divisi. Nel documento del guasto abbiamo corretto la frase che diceva
 
 **Dati sensibili nei prompt**: nessuno; `config/test.env` contiene solo valori
 di prova e la chiave di DEV resta in `config/dev.env`, fuori da git.
+
+## Caso 19 — Dockerfile e manifest Kubernetes del backend (#66, laboratorio 5)
+
+**Data**: 01/12/2026 — **Chi**: Gianmarco Tonelli
+
+**Dove**: `Dockerfile`, `.dockerignore`, `k8s/` (ConfigMap, Secret di esempio,
+PVC, Deployment, Service, Ingress), `src/server.ts`, `docs/deploy-microk8s.md`, README.
+
+**Cosa abbiamo chiesto**: a Claude Code un'immagine del backend senza segreti
+dentro, con utente non root, e i manifest per MicroK8s con il database su disco
+persistente.
+
+**Cosa abbiamo ottenuto**: Dockerfile in due fasi (`node:24.13.1-alpine3.22`,
+utente `node`), manifest con 1 replica e strategia `Recreate` (SQLite non regge
+due Pod che scrivono lo stesso file), gestione di SIGTERM in `server.ts`.
+
+**Cosa abbiamo verificato e come**:
+- il 18/11 con Docker: build riuscita, `whoami` → `node`, `/health` →
+  `{"status":"ok"}`, simulatore 10/10, dati presenti dopo il riavvio del container
+- `docker stop`: con il gestore di SIGTERM esce con codice 0, senza viene ucciso (137)
+- manifest: YAML valido e nomi coerenti (label, porte, ConfigMap/Secret/PVC) controllati con uno script
+- `npm run typecheck` pulito, `npm test` 87/87
+- **non ancora verificato**: la prova su un cluster MicroK8s vero
+
+**Esito**: tenuto, con correzioni.
+
+**Cosa abbiamo tenuto o corretto, e perché**: la prima proposta aveva 2 repliche,
+portate a 1 per via di SQLite; aggiunto il gestore di SIGTERM dopo aver visto che
+`docker stop` uccideva il processo. `.dockerignore` esclude `.env.*` e quindi
+anche `config/dev.env` della #71.
+
+**Dati sensibili nei prompt**: nessuno; il Secret nel repo ha un valore finto.

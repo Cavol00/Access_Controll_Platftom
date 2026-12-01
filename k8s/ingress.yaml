@@ -1,0 +1,25 @@
+# Progetto: Access Control Platform  ·  Team: LeCucciole  ·  v1.0.0
+#
+# Richiede l'addon ingress (microk8s enable ingress): senza, il manifest si
+# applica ma non compare mai un ADDRESS.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lecucciole-ingress
+spec:
+  # Classe del controller installato dall'addon ingress di MicroK8s.
+  ingressClassName: public
+  rules:
+    # Host inventato: non serve un DNS vero, basta curl --resolve o una riga
+    # nel file hosts che punta all'IP della macchina con MicroK8s.
+    - host: lecucciole.local
+      http:
+        paths:
+          # Abbiamo containerizzato solo il backend: tutto va lì.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-svc
+                port:
+                  number: 80
