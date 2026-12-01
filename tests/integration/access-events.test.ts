@@ -21,8 +21,8 @@ let adminToken: string;
 let tecnicoToken: string;
 
 before(async () => {
-  const { app } = await import("../src/app.js");
-  db = (await import("../src/db.js")).db;
+  const { app } = await import("../../src/app.js");
+  db = (await import("../../src/db.js")).db;
 
   // Dati di prova minimi: due aree, un varco per area, un badge autorizzato
   // solo sulla prima, un badge disattivato, un badge con autorizzazione revocata.
@@ -49,8 +49,8 @@ before(async () => {
   await once(server, "listening");
   baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
 
-  const { hashPassword } = await import("../src/auth/passwords.js");
-  const operators = await import("../src/repositories/operators.repository.js");
+  const { hashPassword } = await import("../../src/auth/passwords.js");
+  const operators = await import("../../src/repositories/operators.repository.js");
   operators.create("admin.prova", hashPassword("password-di-prova"), "admin_sicurezza");
   operators.create("tecnico.prova", hashPassword("password-di-prova"), "admin_tecnico");
   adminToken = await loginAs("admin.prova");

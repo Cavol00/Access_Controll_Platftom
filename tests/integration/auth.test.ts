@@ -13,10 +13,10 @@ let baseUrl: string;
 let db: DatabaseSync;
 
 before(async () => {
-  const { app } = await import("../src/app.js");
-  db = (await import("../src/db.js")).db;
-  const { hashPassword } = await import("../src/auth/passwords.js");
-  const operators = await import("../src/repositories/operators.repository.js");
+  const { app } = await import("../../src/app.js");
+  db = (await import("../../src/db.js")).db;
+  const { hashPassword } = await import("../../src/auth/passwords.js");
+  const operators = await import("../../src/repositories/operators.repository.js");
   operators.create("admin.prova", hashPassword(PASSWORD), "admin_sicurezza");
   server = app.listen(0);
   await once(server, "listening");

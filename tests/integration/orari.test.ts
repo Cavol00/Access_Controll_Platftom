@@ -17,10 +17,10 @@ let baseUrl: string;
 let adminToken: string;
 
 before(async () => {
-  const { app } = await import("../src/app.js");
-  const { db } = await import("../src/db.js");
-  const { hashPassword } = await import("../src/auth/passwords.js");
-  const operators = await import("../src/repositories/operators.repository.js");
+  const { app } = await import("../../src/app.js");
+  const { db } = await import("../../src/db.js");
+  const { hashPassword } = await import("../../src/auth/passwords.js");
+  const operators = await import("../../src/repositories/operators.repository.js");
   operators.create("admin.prova", hashPassword("password-di-prova"), "admin_sicurezza");
   db.exec(`
     INSERT INTO buildings (id, name) VALUES (1, 'Sede di prova');

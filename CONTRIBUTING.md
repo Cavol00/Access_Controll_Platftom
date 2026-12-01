@@ -52,12 +52,46 @@ mese deve capire perché quel commit esiste.
 
 ## Pull request e review
 
-- **Chi può fare merge su `main`?** Chiunque nel team, ma solo tramite Pull
-  Request approvata.
-- **Quante approvazioni servono?** 1, da un membro che non ha scritto il codice.
-- **Cosa NON è accettabile in una review?** Approvare senza aver letto il
-  diff; bloccare una PR per una preferenza di stile senza motivarla; fare
-  merge della propria PR senza approvazione.
+- **Chi unisce?** Il **revisore**, mai l'autore. Chi ha scritto il codice
+  apre la PR e la assegna al revisore; il revisore la legge, la approva **e**
+  la unisce. Rotazione: Nicolò rivede Gianmarco, Dario rivede Nicolò,
+  Gianmarco rivede Dario.
+- **Quante approvazioni servono?** 1, da un membro che non ha scritto il codice
+  (la regola è attiva anche su GitHub: `main` non accetta merge senza
+  approvazione).
+- **Cosa scrive l'autore nella PR?** `Closes #N`, cosa cambia, come si verifica
+  (comando e risultato, per esempio "`npm test`: 76 test, 0 falliti").
+- **Cosa NON è accettabile in una review?**
+  - approvare senza aver letto il diff ("Files changed");
+  - approvare con un commento che non dice cosa è stato controllato;
+  - bloccare una PR per una preferenza di stile senza motivarla;
+  - unire la propria PR.
+
+### Checklist del revisore
+
+Il revisore guarda il diff della PR, non tutto il progetto. Risponde a ogni
+voce con sì o no **più un riferimento concreto**: una riga, un test, una riga
+di `docs/test-plan.md`. Un commento senza riferimento è un'opinione, non una
+revisione.
+
+| Voce | Domanda |
+|---|---|
+| Correttezza | Fa quello che dice la issue o il caso d'uso? Gestisce i casi negativi della matrice in `docs/test-plan.md`, non solo l'happy path? |
+| Leggibilità | Un compagno che non l'ha scritta la capisce in due minuti, senza chiedere a voce? |
+| Test | C'è un test per la modifica? Ho lanciato `npm test` sul mio computer e passa tutta la suite? |
+| Impatto | Cosa tocca oltre al diff? Un ruolo o un caso che prima funzionava può essersi rotto? |
+
+Esito, una sola casella: **approvata** / **approvata con commenti minori** /
+**richieste modifiche**.
+
+Il commento di approvazione riporta le quattro voci. Esempio:
+
+> Correttezza: sì, copre il badge revocato (riga 8 del test plan).
+> Leggibilità: sì. Test: `npm test` sul mio PC, 79 passati, 0 falliti.
+> Impatto: l'admin vede ancora tutto lo storico (test "con il ruolo giusto
+> (admin_sicurezza): 200"). Approvo e unisco.
+
+Si commenta il codice, non la persona.
 
 ## Gestione dei conflitti
 

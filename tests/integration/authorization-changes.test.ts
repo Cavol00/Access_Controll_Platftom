@@ -10,7 +10,7 @@ process.env.SIMULATOR_API_KEY = "chiave-di-test";
 let db: DatabaseSync;
 
 before(async () => {
-  db = (await import("../src/db.js")).db;
+  db = (await import("../../src/db.js")).db;
   db.exec(`
     INSERT INTO buildings (id, name) VALUES (1, 'Sede di prova');
     INSERT INTO areas (id, building_id, name) VALUES (1, 1, 'Laboratorio');

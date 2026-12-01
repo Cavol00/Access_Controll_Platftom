@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { decideAccess } from "../src/domain/accessDecision.js";
+import { decideAccess } from "../../src/domain/accessDecision.js";
 
 // Test unitari del motore di decisione: nessun database, nessun server.
 const now = new Date("2026-10-15T10:00:00Z");
