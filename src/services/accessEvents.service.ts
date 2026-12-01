@@ -2,7 +2,7 @@ import { decideAccess } from "../domain/accessDecision.js";
 import { ValidationError } from "../errors.js";
 import * as events from "../repositories/accessEvents.repository.js";
 import * as rules from "../repositories/accessRules.repository.js";
-import type { AccessEvent, AccessRequest } from "../types.js";
+import type { AccessEvent, AccessRequest, Role } from "../types.js";
 
 /**
  * Servizio dello storico accessi: valida la richiesta, legge i fatti dal
@@ -10,8 +10,15 @@ import type { AccessEvent, AccessRequest } from "../types.js";
  * dal client: anche se il corpo contiene un campo `result`, viene ignorato.
  */
 
-export function listEvents(): AccessEvent[] {
-  return events.findAll();
+/**
+ * Chi vede cosa (RF7): l'amministratore sicurezza vede tutto lo storico, il
+ * responsabile di area solo gli eventi delle sue aree. Il controller ammette
+ * solo questi due ruoli; qualunque altro ruolo qui non vedrebbe niente.
+ */
+export function listEvents(viewer: { operatorId: number; role: Role }): AccessEvent[] {
+  if (viewer.role === "admin_sicurezza") return events.findAll();
+  if (viewer.role === "responsabile_area") return events.findByManager(viewer.operatorId);
+  return [];
 }
 
 export function requestAccess(body: unknown): AccessEvent {

@@ -41,6 +41,7 @@ italiani. Questa è la corrispondenza:
 | EventoAccesso | `access_events` | codice badge → `badge_code`, codice varco → `door_code`, richiesto il → `requested_at`, esito → `result`, motivazione → `reason`, registrato il → `recorded_at` |
 | ModificaAutorizzazione | `authorization_changes` | azione → `action`, fatta da → `changed_by`, fatta il → `changed_at` |
 | Operatore | `operators` | ruolo → `role`, hash della password → `password_hash` |
+| AreaDiCompetenza (T18) | `area_managers` | operatore → `operator_id`, area → `area_id` |
 
 ## Le tabelle, colonna per colonna
 
@@ -154,6 +155,19 @@ Messaggio dei due trigger: "il registro delle modifiche non è modificabile".
 | `role` | TEXT | obbligatorio, solo `admin_sicurezza`, `admin_tecnico`, `responsabile_area` |
 | `active` | INTEGER | obbligatorio, predefinito 1, solo 0 o 1 |
 
+### `area_managers` — aree di competenza dei responsabili (T18)
+
+| Colonna | Tipo | Vincoli |
+|---|---|---|
+| `operator_id` | INTEGER | obbligatorio, → `operators.id` |
+| `area_id` | INTEGER | obbligatorio, → `areas.id` |
+
+Chiave primaria sulla coppia (`operator_id`, `area_id`): la stessa area non si
+assegna due volte allo stesso operatore, ma un operatore può avere più aree e
+un'area più responsabili. Un `responsabile_area` senza righe qui vede uno
+storico vuoto. Per ora le aree si assegnano con SQL (test e dati di prova): un
+endpoint per assegnarle non fa parte della T18.
+
 All'inizio dello schema c'è `PRAGMA foreign_keys = ON`. Senza, SQLite non
 controllerebbe le chiavi esterne indicate con →.
 
@@ -168,6 +182,8 @@ erDiagram
   areas ||--o{ authorizations : riguarda
   areas |o--o{ access_events : "area del varco, se esiste"
   authorizations ||--o{ authorization_changes : "registra"
+  operators ||--o{ area_managers : "gestisce"
+  areas ||--o{ area_managers : "assegnata a"
 
   employees {
     INTEGER id PK
@@ -228,10 +244,14 @@ erDiagram
     TEXT role
     INTEGER active
   }
+  area_managers {
+    INTEGER operator_id PK, FK
+    INTEGER area_id PK, FK
+  }
 ```
 
-`operators` non ha frecce. Un operatore non è collegato con una chiave
-esterna alle altre tabelle. Il registro `authorization_changes` salva il suo
+`operators` è collegato solo ad `area_managers` (T18). Per il resto un operatore
+non ha chiavi esterne verso le altre tabelle. Il registro `authorization_changes` salva il suo
 username come testo (`changed_by`), così il nome resta leggibile anche se
 l'operatore viene disattivato.
 
@@ -285,9 +305,3 @@ c'è nessuna password in chiaro").
 | Operatori (con l'hash della password) | | ✓ |
 
 Il cliente non prevede file allegati, quindi non serve uno storage per file.
-
-## Previsto, non ancora nello schema
-
-- **Associazione responsabile di area ↔ aree** (T18, issue #69). Quando la
-  PR della #69 aggiunge la tabella, va aggiunta qui: colonne, vincoli, riga
-  nella corrispondenza e freccia nel diagramma.

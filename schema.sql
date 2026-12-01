@@ -103,3 +103,14 @@ CREATE TABLE IF NOT EXISTS operators (
   role TEXT NOT NULL CHECK (role IN ('admin_sicurezza', 'admin_tecnico', 'responsabile_area')),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))
 );
+
+-- Aree di competenza dei responsabili di area (T18, RF7). Una riga per ogni
+-- coppia operatore-area: la chiave primaria sulla coppia impedisce di
+-- assegnare due volte la stessa area allo stesso operatore, e un operatore
+-- può avere più aree (e un'area più responsabili). Un responsabile senza
+-- righe qui non ha aree: vede uno storico vuoto, non tutto lo storico.
+CREATE TABLE IF NOT EXISTS area_managers (
+  operator_id INTEGER NOT NULL REFERENCES operators(id),
+  area_id INTEGER NOT NULL REFERENCES areas(id),
+  PRIMARY KEY (operator_id, area_id)
+);

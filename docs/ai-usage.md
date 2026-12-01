@@ -1,5 +1,13 @@
 ## Uso dell'AI — Access Control Platform
 
+| | |
+|---|---|
+| **Progetto** | Access Control Platform |
+| **Cliente** | Aurea Precision Components S.p.A. |
+| **Team** | LeCucciole — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
+| **Data** | 01/12/2026 |
+| **Versione** | v2 — lezione 7 (dal Caso 18 i casi seguono il formato del corso: Dove / Chiesto / Ottenuto / Verificato / Esito / Perché) |
+
 Ogni uso significativo dell'AI va registrato qui da chi lo ha fatto: cosa ha
 chiesto, cosa ha ottenuto, come lo ha verificato, cosa ha tenuto o corretto.
 Un caso senza verifica descritta non conta.
@@ -548,3 +556,114 @@ portate a 1 per via di SQLite; aggiunto il gestore di SIGTERM dopo aver visto ch
 anche `config/dev.env` della #71.
 
 **Dati sensibili nei prompt**: nessuno; il Secret nel repo ha un valore finto.
+
+## Caso 20 — Storico limitato per il responsabile di area (T18, #69)
+
+**Data**: 01/12/2026 — **Chi**: Nicolò Florean, con Claude Code (Claude Opus 5.5)
+
+- **Dove**: `schema.sql` (tabella `area_managers`),
+  `src/repositories/accessEvents.repository.ts` (`findByManager`),
+  `src/services/accessEvents.service.ts` (`listEvents`),
+  `src/controllers/accessEvents.controller.ts` (ruoli ammessi su
+  `GET /api/access-events`), `tests/integration/responsabile-storico.test.ts`, `docs/`.
+- **Chiesto**: a Claude Code abbiamo dato la specifica della issue #69 con il
+  contesto del progetto: architettura a livelli con l'SQL solo nei repository,
+  `requireRole` che mette la sessione in `res.locals.operator`, RF7. Abbiamo
+  chiesto: una tabella che associa operatori e aree; `GET /api/access-events`
+  ammessa anche a `responsabile_area` con il filtro nella query; responsabile
+  senza aree → `[]`; `admin_sicurezza` vede tutto; `admin_tecnico` resta 403;
+  la POST invariata; i 6 test della checklist.
+- **Ottenuto**:
+  - la tabella `area_managers (operator_id, area_id)` con chiave primaria sulla
+    coppia e chiavi esterne verso `operators` e `areas`;
+  - la query con `WHERE area_id IN (SELECT area_id FROM area_managers WHERE
+    operator_id = ?)`;
+  - `listEvents` che sceglie la query in base al ruolo;
+  - il controller con `requireRole("admin_sicurezza", "responsabile_area")`;
+  - 6 test di integrazione e l'aggiornamento di `data-model.md`, `api.md` e
+    `use-cases.md`.
+- **Verificato**:
+  - `npm run typecheck` senza errori; `npm test` passato da 83 a 89 test, 0
+    falliti;
+  - controprova: con il servizio che dà al responsabile `findAll()` (cioè senza
+    filtro) falliscono 3 dei 6 test nuovi (area 1, senza aree, varco
+    sconosciuto); passano solo admin, tecnico e 401, che non dipendono dal
+    filtro. Quindi i test dimostrano davvero il filtro;
+  - prova a mano su un database file con `dati_db_test.sql`, il simulatore
+    (10/10) e `curl`: l'admin vede 10 eventi, sulle aree 1, 2, 4 e 6 più
+    quelli senza area (varco sconosciuto); il responsabile senza aree riceve `[]`; dopo l'assegnazione
+    dell'area 1 (Uffici) riceve solo i 4 eventi di `VARCO-UFF-NORD`. Una seconda
+    assegnazione della stessa area viene rifiutata da `UNIQUE constraint failed`.
+- **Esito**: tenuto.
+- **Perché**: il filtro è nella query, quindi non si aggira chiamando l'API a
+  mano. Gli eventi con `area_id` NULL restano fuori da soli, perché
+  `NULL IN (...)` non è mai vero. Nessun test esistente è cambiato.
+
+## Caso 21 — Assegnazione dell'area scritta con le virgolette sbagliate (T18, da correggere)
+
+**Data**: 01/12/2026 — **Chi**: Nicolò Florean, con Claude Code
+
+- **Dove**: lo script SQL usato per la prova a mano del Caso 20 (assegnare
+  l'area 1 al responsabile `resp.uffici`). Non è codice del repository.
+- **Chiesto**: di preparare la prova a mano: creare un responsabile, assegnargli
+  un'area con SQL, chiamare l'API con il suo token.
+- **Ottenuto**: `INSERT INTO area_managers (operator_id, area_id) SELECT id, 1
+  FROM operators WHERE username = "resp.uffici"`, con la stringa tra virgolette
+  doppie.
+- **Verificato**: eseguendolo, SQLite ha risposto `no such column:
+  "resp.uffici"`. Le virgolette doppie in SQL indicano un nome di colonna, non
+  un testo. Il responsabile quindi era rimasto senza aree, e la chiamata all'API
+  dava `[]`: corretto per un responsabile senza aree, ma non era la prova che
+  volevamo fare. Corretto con le virgolette singole (`'resp.uffici'`) e
+  rieseguito: l'area risulta assegnata e l'API restituisce solo gli eventi
+  dell'area 1.
+- **Esito**: corretto.
+- **Perché**: è l'errore che si vede solo eseguendo. Lo stesso SQL, scritto in
+  un test con le virgolette giuste, passava. Da allora in SQL i testi vanno tra
+  virgolette singole.
+
+## Caso 22 — Debug: la controprova non tornava verde (T18)
+
+**Data**: 01/12/2026 — **Chi**: Nicolò Florean, con Claude Code
+
+- **Dove**: `src/services/accessEvents.service.ts`, durante la controprova del
+  Caso 20.
+- **Chiesto**: di togliere temporaneamente il filtro per vedere quali test
+  falliscono, e poi rimetterlo.
+- **Ottenuto**: il filtro tolto con una modifica di una riga, e poi rimesso
+  con `git checkout src/services/accessEvents.service.ts`.
+- **Verificato**:
+  - Sintomo: anche dopo il ripristino i test nuovi davano ancora 3 falliti su 6.
+  - Ipotesi 1: un test sbagliato. Scartata: prima della controprova gli stessi
+    test passavano 6/6.
+  - Ipotesi 2: `git checkout` aveva rimesso la versione del file salvata
+    nell'indice, cioè quella di prima della T18, perché le modifiche della T18
+    non erano ancora committate né aggiunte con `git add`. Confermata:
+    `grep findByManager` sul servizio non trovava niente.
+  - Rimessa la versione con il filtro da una copia fatta prima della
+    controprova: typecheck pulito e 6/6.
+- **Esito**: corretto. `git checkout` sul file aveva cancellato le modifiche
+  non committate.
+- **Perché**: per una controprova su un file non ancora committato si fa prima
+  una copia, oppure si committa; `git checkout <file>` non ripristina "la
+  versione di prima della controprova".
+
+### Log dei test generati (T18)
+
+| Test | Tipo | Verificato come | Esito | Perché |
+|---|---|---|---|---|
+| vede solo gli eventi delle sue aree: area 1 sì, area 2 no | integrazione | fallisce senza filtro, passa con il filtro | tenuto | controlla gli `area_id`, non solo il numero di righe |
+| un responsabile senza aree assegnate riceve 200 e una lista vuota | integrazione | fallisce senza filtro | tenuto | è il caso limite richiesto dal cliente: vuoto, non tutto |
+| un evento su un varco sconosciuto non arriva al responsabile | integrazione | fallisce senza filtro | tenuto | copre `area_id` NULL |
+| l'amministratore sicurezza vede ancora tutti gli eventi | integrazione (regressione) | passa con e senza filtro, 4 eventi su aree 1, 1, 2 e NULL | tenuto | protegge il comportamento di prima |
+| l'amministratore tecnico riceve ancora 403 | integrazione (negativo) | passa | tenuto | il ruolo non ammesso resta fuori |
+| senza login la risposta è ancora 401 | integrazione (negativo) | passa, corpo `{ "error": "login richiesto" }` | tenuto | regressione su T07 |
+
+### Feature sviluppata con l'AI — revisione del team (T18)
+
+- **Feature**: T18, storico limitato per il responsabile di area (#69, #28).
+- **Generata da**: Claude Code, su richiesta del team, con la specifica della
+  #69.
+- **Letta riga per riga da**: Nicolò (da confermare prima del merge).
+- **Revisionata da**: Dario, nella PR; qui va scritto cosa è cambiato durante
+  la review.
