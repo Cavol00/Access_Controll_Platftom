@@ -114,6 +114,12 @@ errori del backend, per esempio il badge doppio (409), compaiono in alto con il
 loro messaggio. La console non contiene regole sui ruoli: se un ruolo non è
 ammesso è il backend a rispondere 403.
 
+Nella scheda **Storico** (T20) ci sono i filtri per badge, varco, area, esito e
+periodo (i parametri di `GET /api/access-events`); i negati restano in rosso.
+La scheda **Autorizzazioni** crea e revoca le autorizzazioni. Un responsabile di
+area vede solo lo storico delle sue aree e gestisce solo le loro autorizzazioni:
+lo decide il backend.
+
 ## Container e Kubernetes
 
 Il backend ha un `Dockerfile` e i manifest per MicroK8s in `k8s/`:

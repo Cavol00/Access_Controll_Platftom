@@ -69,3 +69,16 @@ describe("Console: configurazione (T15)", () => {
     assert.doesNotMatch(js, /\.innerHTML\s*=/);
   });
 });
+
+describe("Console: autorizzazioni e filtri dello storico (T20)", () => {
+  test("la pagina ha la vista autorizzazioni e i filtri dello storico", async () => {
+    const html = await (await fetch(baseUrl + "/")).text();
+    for (const id of ["form-autorizzazione", "form-revoca", "form-filtri", "vista-autorizzazioni"]) {
+      assert.match(html, new RegExp(`id="${id}"`), `manca ${id}`);
+    }
+    // I nomi dei campi dei filtri sono quelli accettati da GET /api/access-events (T14).
+    for (const nome of ["badge", "door", "area", "result", "from", "to"]) {
+      assert.match(html, new RegExp(`name="${nome}"`), `manca il filtro ${nome}`);
+    }
+  });
+});

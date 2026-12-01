@@ -37,10 +37,28 @@
         <button type="button" data-vista="aree">Aree</button>
         <button type="button" data-vista="varchi">Varchi</button>
         <button type="button" data-vista="dipendenti">Dipendenti e badge</button>
+        <button type="button" data-vista="autorizzazioni">Autorizzazioni</button>
       </nav>
 
       <section id="vista-storico" class="vista">
         <h2>Storico accessi</h2>
+        <!-- Filtri della T14: i campi vuoti non vengono mandati. -->
+        <form id="form-filtri" class="riga">
+          <label>Badge <input name="badge"></label>
+          <label>Varco <input name="door"></label>
+          <label>Area (id) <input name="area" type="number" min="1"></label>
+          <label>Esito
+            <select name="result">
+              <option value="">tutti</option>
+              <option value="ACCESS_GRANTED">concessi</option>
+              <option value="ACCESS_DENIED">negati</option>
+            </select>
+          </label>
+          <label>Dal <input name="from" type="date"></label>
+          <label>Al <input name="to" type="date"></label>
+          <button type="submit">Filtra</button>
+          <button id="azzera-filtri" type="button">Azzera</button>
+        </form>
         <button id="aggiorna" type="button">Aggiorna</button>
         <table id="tabella-storico" hidden>
           <thead>
@@ -99,6 +117,27 @@
         </form>
         <table><thead><tr><th>Id</th><th>Nome</th><th>Email</th><th>Badge</th><th>Stato badge</th><th></th></tr></thead>
           <tbody id="righe-dipendenti"></tbody></table>
+      </section>
+
+      <section id="vista-autorizzazioni" class="vista" hidden>
+        <h2>Autorizzazioni</h2>
+        <!-- Badge e area si scelgono per id; i suggerimenti compaiono solo se il
+             backend permette di leggere gli elenchi a chi ha fatto il login. -->
+        <form id="form-autorizzazione" class="riga">
+          <label>Badge (id) <input name="badge_id" type="number" min="1" list="elenco-badge" required></label>
+          <label>Area (id) <input name="area_id" type="number" min="1" list="elenco-aree" required></label>
+          <label>Valida dal <input name="valid_from" type="date"></label>
+          <label>Valida fino al <input name="valid_to" type="date"></label>
+          <button type="submit">Crea autorizzazione</button>
+        </form>
+        <datalist id="elenco-badge"></datalist>
+        <datalist id="elenco-aree"></datalist>
+        <form id="form-revoca" class="riga">
+          <label>Autorizzazione (id) <input name="id" type="number" min="1" required></label>
+          <button type="submit">Revoca</button>
+        </form>
+        <table><thead><tr><th>Id</th><th>Badge</th><th>Area</th><th>Dal</th><th>Fino al</th><th>Stato</th><th></th></tr></thead>
+          <tbody id="righe-autorizzazioni"></tbody></table>
       </section>
     </section>
   </main>

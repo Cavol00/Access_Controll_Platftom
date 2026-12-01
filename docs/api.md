@@ -237,6 +237,13 @@ Configurazione (T15): le schede della console usano `GET`/`POST`/`DELETE` su
 errore (`400`, `403`, `404`, `409`) viene mostrato con il campo `error` della
 risposta; la console non decide niente da sola.
 
+Autorizzazioni e storico (T20): la scheda Autorizzazioni usa
+`GET /api/authorizations`, `POST /api/authorizations` e
+`POST /api/authorizations/{id}/revoke`; i suggerimenti di badge e aree arrivano
+da `GET /api/employees` e `GET /api/areas` solo se il ruolo può leggerli. I
+filtri dello storico mandano a `GET /api/access-events` solo i campi compilati
+(`badge`, `door`, `area`, `result`, `from`, `to`), perché un filtro vuoto è un 400.
+
 ## Test collegati
 
 - Console web (#67) → `tests/integration/console.test.ts` › la pagina HTML con il form di
