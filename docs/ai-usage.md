@@ -898,3 +898,42 @@ ancora impostato: l'operatore successivo vedeva lo storico filtrato senza
 saperlo. Ora `mostraLogin()` azzera il form dei filtri.
 
 **Dati sensibili nei prompt**: nessuno; operatori e dati di prova.
+
+## Caso 28 — Dati di test e documentazione di installazione (T21)
+
+**Data**: 01/12/2026 — **Chi**: Nicolò Florean
+
+**Dove**: `src/seed/testData.ts`, `scripts/seed-test.ts`, `package.json`
+(`seed`, `seed:test`), `tests/integration/seed.test.ts`, `docs/installazione.md`, README.
+
+**Cosa abbiamo chiesto**: a Claude Code un comando che carichi i dati di test
+(operatori di ogni ruolo, più aree, badge con permessi diversi, un badge
+disattivato, un responsabile di area) riusando `dati_db_test.sql`, e una guida
+di installazione da seguire da una copia pulita.
+
+**Cosa abbiamo ottenuto**: `seedTestData()` che esegue `dati_db_test.sql` e crea
+tre operatori di prova (password scritte nel codice e dichiarate solo di prova)
+in una transazione; il comando si rifiuta su un database che contiene già dati;
+4 test e `docs/installazione.md`.
+
+**Cosa abbiamo verificato e come**:
+- `npm run typecheck` pulito, `npm test` 141/141 (4 nuovi)
+- seguita `docs/installazione.md` su un clone nuovo: `npm ci`, `npm test`
+  141/141, `npm run seed:test` (caricati i dati), `npm run dev:test`
+  (`/health` → `{"status":"ok"}`), `npm run simulate:test` → "Esiti come attesi: 10/10",
+  con concessi e negati
+- rilanciato `npm run seed:test` sullo stesso database: "Dati di test non
+  caricati: il database contiene già dei dati", nessun doppione
+- il test controlla anche che il responsabile di prova veda solo le aree 1 e 2
+
+**Esito**: tenuto.
+
+**Cosa abbiamo tenuto o corretto, e perché**: nelle prove non è emerso nessun
+errore da correggere. Una scelta da far valutare: invece di saltare le righe
+già presenti, il comando si rifiuta su un database non vuoto, perché
+`dati_db_test.sql` usa id espliciti e mescolare dati di prova con dati veri
+sarebbe peggio di un errore chiaro. La procedura della guida è stata seguita
+davvero da una copia pulita; resta da farla seguire a un compagno che non l'ha
+scritta, come chiede il "Fatto quando" della issue.
+
+**Dati sensibili nei prompt**: nessuno; dati inventati e password di prova.
