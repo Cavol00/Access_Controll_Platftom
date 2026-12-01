@@ -479,3 +479,40 @@ del bug report.
 
 **Dati sensibili nei prompt**: nessuno, solo dati di prova.
 
+## Caso 18 — Configurazione per ambiente e guasto diagnosticato (#71, laboratorio 6)
+
+**Data**: 01/12/2026 — **Chi**: Dario D'Alessandro
+
+**Dove**: `.env.example`, `config/test.env`, `src/config.ts`,
+`src/middleware/simulatorKey.ts`, `simulator/simulate.ts`, `package.json`,
+`tests/unit/config.test.ts`, `docs/configuration.md`, README e `docs/api.md`.
+
+**Cosa abbiamo chiesto**: a Claude Code di separare la configurazione per ambiente
+(DEV e TEST) senza segreti nel codice, di fermare il server all'avvio se una
+variabile manca o non è valida, e di documentare variabili e guasto nel formato
+del laboratorio 6.
+
+**Cosa abbiamo ottenuto**: `config/test.env` versionato con valori di prova,
+`config/dev.env` ignorato da git, i comandi `dev:test` e `simulate:test`,
+`config.ts` che elenca tutti i problemi e si ferma, 4 test e `docs/configuration.md`.
+
+**Cosa abbiamo verificato e come**:
+- `npm run typecheck` senza errori; `npm test` 87/87 (`test:unit` 13/13)
+- `npm run dev` risponde su 3000 e `npm run dev:test` su 3100 (`/health` → `{"status":"ok"}`)
+- `PORT=abc npx tsx src/server.ts` si ferma con "Configurazione non valida" e il motivo
+- guasto riprodotto: `PORT` cambiata in `config/test.env` senza cambiare
+  `SIMULATOR_URL`, il simulatore dice "backend non raggiungibile"; trovato con
+  curl, log e grep, corretto con una sola riga
+
+**Esito**: tenuto, con correzioni.
+
+**Cosa abbiamo tenuto o corretto, e perché**: con `PORT=` vuota il vecchio
+`config.ts` faceva partire il server su una porta a caso, e con `PORT=abc`
+crollava dentro Express: ora entrambi i casi fermano l'avvio con un messaggio
+chiaro (3 dei 4 test nuovi fallivano con il vecchio codice). Il test della
+configurazione è stato messo in `tests/unit/`, perché dopo la #70 i test
+sono divisi. Nel documento del guasto abbiamo corretto la frase che diceva
+"introdotto da un compagno": l'ha introdotto la preparazione con l'AI.
+
+**Dati sensibili nei prompt**: nessuno; `config/test.env` contiene solo valori
+di prova e la chiave di DEV resta in `config/dev.env`, fuori da git.

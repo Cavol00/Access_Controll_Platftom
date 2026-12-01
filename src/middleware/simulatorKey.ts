@@ -5,7 +5,7 @@ import { UnauthorizedError } from "../errors.js";
 
 /**
  * Lascia passare solo le richieste che arrivano dal lettore badge (oggi il
- * simulatore): devono avere l'header `X-API-Key` uguale alla chiave in .env.
+ * simulatore): devono avere l'header `X-API-Key` uguale a SIMULATOR_API_KEY.
  * Il confronto usa timingSafeEqual, che impiega lo stesso tempo qualunque sia
  * il punto in cui le due chiavi differiscono, così il tempo di risposta non
  * aiuta a indovinare la chiave un carattere alla volta.

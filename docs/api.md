@@ -98,7 +98,7 @@ nello storico. Un campo `result` inviato dal client viene ignorato.
 
 | Nome | In | Tipo | Obbligatorio | Descrizione |
 |---|---|---|---|---|
-| `X-API-Key` | header | testo | sì | chiave del lettore badge, uguale a `SIMULATOR_API_KEY` in `.env` |
+| `X-API-Key` | header | testo | sì | chiave del lettore badge, uguale a `SIMULATOR_API_KEY` del backend (in locale `config/dev.env`) |
 | `badge_code` | body | testo | sì | codice del badge letto |
 | `door_code` | body | testo | sì | codice del varco da cui arriva la richiesta |
 | `requested_at` | body | data ISO 8601 | no | orario della lettura; se manca vale l'orario del server |
@@ -225,7 +225,7 @@ Con il backend avviato e i dati di `dati_db_test.sql` caricati:
 ```bash
 curl -X POST http://localhost:3000/api/access-events \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: LA-CHIAVE-DEL-VOSTRO-.env" \
+  -H "X-API-Key: LA-CHIAVE-DI-config/dev.env" \
   -d '{"badge_code":"BADGE-TEST-001","door_code":"VARCO-LAB-01"}'
 ```
 
