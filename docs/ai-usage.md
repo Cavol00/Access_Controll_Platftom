@@ -784,3 +784,45 @@ anche `config/dev.env` della #71.
 - **Letta riga per riga da**: Dario (da confermare prima del merge).
 - **Revisionata da**: Gianmarco, nella PR; qui va scritto cosa è cambiato
   durante la review.
+
+## Caso 25 — Dipendenti e badge (T09)
+
+**Data**: 01/12/2026 — **Chi**: Dario D'Alessandro
+
+**Dove**: `src/repositories/employees.repository.ts`,
+`src/services/employees.service.ts`, `src/controllers/employees.controller.ts`,
+`src/app.ts`, `tests/integration/employees.test.ts`, `docs/api.md`.
+
+**Cosa abbiamo chiesto**: a Claude Code, su richiesta del team, le API della
+T09 nello stesso stile della T08 (controller → service → repository, AppError,
+`requireRole("admin_sicurezza")`): creare un dipendente con il suo badge,
+assegnare un badge dopo, disattivare un badge; secondo badge per lo stesso
+dipendente `409` con un messaggio comprensibile, non un errore generico.
+
+**Cosa abbiamo ottenuto**: tre file nuovi per i livelli, quattro rotte
+(`GET`/`POST /api/employees`, `POST /api/employees/{id}/badge`,
+`POST /api/badges/{id}/deactivate`), dipendente e badge salvati nella stessa
+transazione, 13 test in `tests/integration/employees.test.ts`, la sezione in `docs/api.md`.
+
+**Cosa abbiamo verificato e come**:
+- `npm run typecheck` senza errori; `npm test` 96/96 (83 di partenza + 13 nuovi)
+- controprova sul 409: tolto per prova il controllo nel service, il secondo
+  badge arriva al vincolo `UNIQUE` dello schema e la risposta diventa `500`
+  (`UNIQUE constraint failed: badges.employee_id`); rimesso il controllo,
+  torna `409` con il messaggio
+- il badge disattivato: prima della disattivazione la richiesta di accesso è
+  `ACCESS_GRANTED`, dopo è `ACCESS_DENIED` con `badge disattivato`
+- con un codice badge già usato il dipendente non viene creato (l'elenco ha lo
+  stesso numero di righe prima e dopo)
+
+**Esito**: tenuto, con una correzione.
+
+**Cosa abbiamo tenuto o corretto, e perché**: nel test della disattivazione
+l'assistente creava l'autorizzazione mandando `badge_code`, ma l'API della T12
+vuole `badge_id`: il test è fallito con `400` invece di `201` ed è stato
+corretto usando l'id del badge. Il controllo del secondo badge resta nel
+service anche se lo schema ha già il vincolo `UNIQUE`: senza, l'utente
+riceverebbe un `500` generico invece di un messaggio che spiega cosa fare.
+
+**Dati sensibili nei prompt**: nessuno; nomi ed email inventati
+(`@example.test`).
