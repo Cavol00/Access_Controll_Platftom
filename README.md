@@ -56,12 +56,16 @@ L'azienda chiede una piattaforma centralizzata che:
 
 ## Come si esegue
 
+La procedura completa, da una copia pulita fino alla verifica con i dati di
+test, è in [`docs/installazione.md`](./docs/installazione.md). In breve:
+
 ```bash
 npm install
 cp .env.example config/dev.env   # una volta sola: config/dev.env non è nel repository;
                                  # poi cambiate SIMULATOR_API_KEY con una chiave casuale
 npm run dev              # avvia il backend in DEV (config/dev.env), dal TypeScript
 npm run dev:test         # stesso codice, ambiente TEST (config/test.env, porta 3100)
+npm run seed:test        # dati di test e operatori di prova nel database di TEST
 ```
 
 Le variabili, i due ambienti e il guasto diagnosticato sono in
@@ -157,10 +161,11 @@ verifica sono in [`docs/deploy-microk8s.md`](./docs/deploy-microk8s.md).
 │   ├── services/         regole e validazione
 │   ├── domain/           motore di decisione degli accessi (funzione pura)
 │   ├── middleware/       controlli prima delle rotte (chiave del lettore badge)
-│   └── repositories/     unico punto che contiene SQL
+│   ├── repositories/     unico punto che contiene SQL
+│   └── seed/             dati di test (T21)
 ├── Dockerfile          immagine del backend (vedi docs/deploy-microk8s.md)
 ├── k8s/                manifest Kubernetes per MicroK8s
-├── scripts/              comandi di servizio (crea-operatore)
+├── scripts/              comandi di servizio (crea-operatore, seed-test)
 ├── simulator/            simulatore del lettore badge (scenari in scenari.json)
 ├── tests/
 │   ├── unit/             test della logica pura (motore di decisione)

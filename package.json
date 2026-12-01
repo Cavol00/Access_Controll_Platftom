@@ -12,6 +12,8 @@
     "test:integration": "node --import tsx --test \"tests/integration/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "crea-operatore": "tsx --env-file-if-exists=config/dev.env scripts/crea-operatore.ts",
+    "seed": "tsx --env-file=config/dev.env scripts/seed-test.ts",
+    "seed:test": "tsx --env-file=config/test.env scripts/seed-test.ts",
     "simulate": "tsx --env-file-if-exists=config/dev.env simulator/simulate.ts",
     "simulate:test": "tsx --env-file=config/test.env simulator/simulate.ts"
   },
