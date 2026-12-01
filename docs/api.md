@@ -190,6 +190,37 @@ con un altro ruolo `403`.
 Un'area che compare nello storico non si elimina: lo storico resta com'è. Un
 varco invece si può eliminare, perché lo storico ne conserva il codice come testo.
 
+### Dipendenti e badge (T09)
+
+Tutte le rotte richiedono il login con ruolo `admin_sicurezza`: senza login
+`401`, con un altro ruolo `403`. Un dipendente ha **al massimo un badge** e un
+codice badge è unico. Un badge non si cancella: si disattiva, e da quel momento
+le richieste di accesso con quel badge sono negate con `badge disattivato`.
+
+| Metodo e percorso | Corpo | Successo | Errori |
+|---|---|---|---|
+| `GET /api/employees` | — | `200` lista, ognuno con `badge` (o `null`) | — |
+| `POST /api/employees` | `{ "name": "Mario Rossi", "email": "mario.rossi@example.test", "badge_code": "BADGE-0042" }` (`badge_code` facoltativo) | `201` dipendente creato, con il badge se indicato | `400` senza `name` o `email`, email non valida · `409` email già usata o codice badge già usato |
+| `POST /api/employees/{id}/badge` | `{ "code": "BADGE-0043" }` | `201` badge assegnato | `400` senza `code` · `404` dipendente inesistente · `409` il dipendente ha già un badge, o codice già usato |
+| `POST /api/badges/{id}/deactivate` | — | `200` badge con `"active": false` | `404` badge inesistente |
+
+Esempio di risposta di `POST /api/employees`:
+
+```json
+{
+  "id": 1,
+  "name": "Mario Rossi",
+  "email": "mario.rossi@example.test",
+  "active": true,
+  "badge": { "id": 1, "code": "BADGE-0042", "employee_id": 1, "active": true }
+}
+```
+
+Il secondo badge per lo stesso dipendente risponde `409` con
+`{ "error": "il dipendente ha già il badge BADGE-0042: un dipendente può avere un solo badge" }`.
+Dipendente e badge si salvano nella stessa transazione: se il codice badge è
+già usato, non resta un dipendente senza badge creato a metà.
+
 ## Console web
 
 `GET /` (e i file `/app.js`, `/style.css`) restituisce la console web in
@@ -259,6 +290,12 @@ Si lanciano con `npm test`.
   varco su area inesistente 400, codice duplicato 409, varco nuovo valutato
   dalle richieste di accesso, eliminazioni bloccate 409, eliminazioni 204,
   401 senza login, 403 con un ruolo non ammesso
+- Dipendenti e badge (T09) → `tests/integration/employees.test.ts` › dipendente creato con
+  il suo badge, badge assegnato dopo, elenco, secondo badge 409 con messaggio,
+  codice già usato 409, nessun dipendente creato a metà, email già usata 409,
+  dati non validi 400, dipendente inesistente 404, badge disattivato e accesso
+  successivo negato, 404 sulla disattivazione, 401 senza login, 403 con un
+  ruolo non ammesso
 
 ## Prova a mano
 
