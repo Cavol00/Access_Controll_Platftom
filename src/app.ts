@@ -5,6 +5,7 @@ import { authRouter } from "./controllers/auth.controller.js";
 import { authorizationsRouter } from "./controllers/authorizations.controller.js";
 import { AppError } from "./errors.js";
 import { statusRouter } from "./controllers/status.controller.js";
+import { employeesRouter } from "./controllers/employees.controller.js";
 
 /**
  * Crea l'app: monta i router e il gestore degli errori centralizzato.
@@ -25,6 +26,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/status", statusRouter);
 
 app.use("/api", structureRouter);
+app.use("/api", employeesRouter);
 app.use("/api/access-events", accessEventsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/authorizations", authorizationsRouter);
