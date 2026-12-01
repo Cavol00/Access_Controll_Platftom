@@ -60,8 +60,8 @@
 - **Risultato osservabile**: le richieste di accesso successive alla modifica
   riflettono il nuovo permesso; le richieste già registrate nello storico
   restano invariate
-- **Stato**: da fare: T13/T19; l'autenticazione dell'operatore non è ancora
-  implementata
+- **Stato**: fatto. Revoca da parte dell'amministratore sicurezza (T13) e del
+  responsabile sulle sue aree (T19), con test
 
 ### UC5 — Monitoraggio dello stato dei componenti
 
@@ -82,8 +82,8 @@
   quell'area dal momento della richiesta; un tentativo sulla stessa area ma
   non di sua competenza viene respinto con errore, non silenziosamente
   ignorato
-- **Stato**: da fare: T19; l'autenticazione del responsabile di area non è
-  ancora implementata
+- **Stato**: fatto (T19). Su un'area non sua il responsabile riceve `403` con
+  un messaggio, e non viene scritto niente
 
 *Questa funzionalità deriva dalla risposta del cliente/docente alla domanda #6,
 registrata in `docs/domande-cliente.md`.*

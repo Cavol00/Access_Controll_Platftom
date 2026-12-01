@@ -667,3 +667,53 @@ anche `config/dev.env` della #71.
 - **Letta riga per riga da**: Nicolò (da confermare prima del merge).
 - **Revisionata da**: Dario, nella PR; qui va scritto cosa è cambiato durante
   la review.
+
+## Caso 23 — Autorizzazioni limitate per il responsabile di area (T19, #29)
+
+**Data**: 01/12/2026 — **Chi**: Nicolò Florean, con Claude Code (Claude Opus 5.5)
+
+- **Dove**: `src/repositories/areaManagers.repository.ts` (`managesArea`),
+  `src/services/authorizations.service.ts` (`checkArea`, chiamato da creazione e
+  revoca), `src/controllers/authorizations.controller.ts` (ruoli ammessi),
+  `tests/integration/responsabile-autorizzazioni.test.ts`, `docs/api.md`,
+  `docs/use-cases.md`.
+- **Chiesto**: partendo dalla T18 (tabella `area_managers`), di permettere al
+  responsabile di creare e revocare autorizzazioni solo sulle sue aree, con 403
+  su un'area non sua e la revoca valida dalla richiesta di accesso successiva,
+  come nel "Fatto quando" della #29. L'SQL doveva restare nei repository, e la
+  regola "quale area è sua" nel servizio.
+- **Ottenuto**:
+  - `managesArea(operatorId, areaId)` nel repository;
+  - nel servizio, `checkArea(actor, areaId)`: l'admin passa sempre, il
+    responsabile solo se l'area è sua, altrimenti `ForbiddenError`;
+  - le funzioni del servizio ricevono la sessione intera (`actor`) invece del
+    solo username, che resta quello scritto nel registro;
+  - nel controller, `POST` e revoca ammesse anche a `responsabile_area`; gli
+    elenchi restano all'admin;
+  - 5 test.
+- **Verificato**:
+  - `npm run typecheck` senza errori; `npm test` passato da 89 a 94 test, 0
+    falliti (nessun test esistente cambiato);
+  - controprova: con `checkArea` che lascia passare tutti falliscono 2 dei 5
+    test nuovi, cioè la creazione e la revoca su un'area non sua; ripristinato,
+    5/5;
+  - nel test sul 403 si controlla che nel database non cambi niente: stesso
+    numero di righe in `authorizations` e in `authorization_changes`, e l'accesso
+    resta negato.
+- **Esito**: tenuto.
+- **Perché**: il controllo dell'area arriva subito dopo la validazione dei
+  tipi, prima dei controlli su badge e duplicati. Così il responsabile non
+  scopre niente sulle aree degli altri: anche un'area inesistente gli risponde
+  403, non 400. Nella revoca il 404 viene prima del 403, perché per sapere
+  l'area serve leggere l'autorizzazione; lo abbiamo lasciato così e lo
+  segnaliamo nella review.
+
+### Log dei test generati (T19)
+
+| Test | Tipo | Verificato come | Esito | Perché |
+|---|---|---|---|---|
+| crea un'autorizzazione sulla sua area: 201, accesso concesso, registro con il suo nome | integrazione | passa; controlla anche `changed_by = resp.lab` | tenuto | primo punto del "Fatto quando" |
+| su un'area non sua riceve 403 e nel database non cambia niente | integrazione (negativo) | fallisce senza `checkArea` | tenuto | secondo punto; verifica anche l'assenza di scritture |
+| la revoca di un'autorizzazione della sua area vale dalla richiesta successiva | integrazione | `ACCESS_GRANTED` prima, `ACCESS_DENIED` dopo | tenuto | terzo punto; l'autorizzazione è creata dall'admin, quindi conta l'area, non chi l'ha creata |
+| non può revocare un'autorizzazione di un'area non sua | integrazione (negativo) | fallisce senza `checkArea` | tenuto | la revoca è protetta come la creazione |
+| l'amministratore sicurezza continua a gestire qualunque area | integrazione (regressione) | passa con e senza `checkArea` | tenuto | protegge il comportamento della T12 |
