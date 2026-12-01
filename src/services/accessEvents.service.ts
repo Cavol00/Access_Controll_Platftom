@@ -14,11 +14,75 @@ import type { AccessEvent, AccessRequest, Role } from "../types.js";
  * Chi vede cosa (RF7): l'amministratore sicurezza vede tutto lo storico, il
  * responsabile di area solo gli eventi delle sue aree. Il controller ammette
  * solo questi due ruoli; qualunque altro ruolo qui non vedrebbe niente.
+ *
+ * I filtri (T14) arrivano dalla query string e si combinano tra loro e con la
+ * restrizione per aree: un responsabile che filtra un'area non sua riceve [].
  */
-export function listEvents(viewer: { operatorId: number; role: Role }): AccessEvent[] {
-  if (viewer.role === "admin_sicurezza") return events.findAll();
-  if (viewer.role === "responsabile_area") return events.findByManager(viewer.operatorId);
+export function listEvents(viewer: { operatorId: number; role: Role }, query: unknown = {}): AccessEvent[] {
+  const filters = parseFilters(query);
+  if (viewer.role === "admin_sicurezza") return events.find(filters);
+  if (viewer.role === "responsabile_area") return events.find(filters, viewer.operatorId);
   return [];
+}
+
+const FILTER_NAMES = ["badge", "door", "area", "from", "to", "result"] as const;
+const RESULTS = ["ACCESS_GRANTED", "ACCESS_DENIED"] as const;
+
+/**
+ * Valida i filtri della query string. Un parametro sbagliato dà 400 con un
+ * messaggio chiaro invece di essere ignorato: un errore di battitura come
+ * `?resul=ACCESS_DENIED` altrimenti restituirebbe tutto lo storico e
+ * sembrerebbe un filtro che funziona.
+ */
+function parseFilters(query: unknown): events.EventFilters {
+  const source = (typeof query === "object" && query !== null ? query : {}) as Record<string, unknown>;
+  const filters: events.EventFilters = {};
+
+  for (const [name, raw] of Object.entries(source)) {
+    if (!(FILTER_NAMES as readonly string[]).includes(name)) {
+      throw new ValidationError(`filtro sconosciuto: ${name} (ammessi: ${FILTER_NAMES.join(", ")})`);
+    }
+    // ?badge=A&badge=B arriva come array: un solo valore per filtro.
+    if (typeof raw !== "string" || raw.trim() === "") {
+      throw new ValidationError(`il filtro ${name} deve avere un solo valore non vuoto`);
+    }
+    const value = raw.trim();
+
+    switch (name) {
+      case "badge":
+        filters.badge = value;
+        break;
+      case "door":
+        filters.door = value;
+        break;
+      case "area":
+        if (!/^[1-9]\d*$/.test(value)) throw new ValidationError("area deve essere un id numerico positivo");
+        filters.area = Number(value);
+        break;
+      case "from":
+      case "to": {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) throw new ValidationError(`${name} deve essere una data ISO 8601`);
+        // Con la sola data (2026-11-03) `to` vale fino alla fine di quel
+        // giorno: altrimenti sarebbe la mezzanotte iniziale e gli eventi del
+        // giorno stesso resterebbero fuori. Le date senza ora sono in UTC.
+        if (name === "to" && /^\d{4}-\d{2}-\d{2}$/.test(value)) date.setUTCHours(23, 59, 59, 999);
+        filters[name] = date.toISOString();
+        break;
+      }
+      case "result":
+        if (!(RESULTS as readonly string[]).includes(value)) {
+          throw new ValidationError("result deve essere ACCESS_GRANTED o ACCESS_DENIED");
+        }
+        filters.result = value as (typeof RESULTS)[number];
+        break;
+    }
+  }
+
+  if (filters.from !== undefined && filters.to !== undefined && filters.from > filters.to) {
+    throw new ValidationError("from deve essere precedente a to");
+  }
+  return filters;
 }
 
 export function requestAccess(body: unknown): AccessEvent {

@@ -12,24 +12,68 @@ const SELECT_EVENT =
 
 const ORDER = "ORDER BY requested_at DESC, id DESC";
 
-export function findAll(): AccessEvent[] {
-  return db.prepare(`${SELECT_EVENT} ${ORDER}`).all() as unknown as AccessEvent[];
+/**
+ * Filtri dello storico (T14). Ogni campo è facoltativo; i campi presenti si
+ * combinano in AND. I valori arrivano già validati dal servizio.
+ */
+export interface EventFilters {
+  badge?: string;
+  door?: string;
+  area?: number;
+  from?: string; // ISO 8601 in UTC, stesso formato di requested_at
+  to?: string;
+  result?: Decision["result"];
 }
 
 /**
- * Solo gli eventi delle aree assegnate all'operatore (T18). Il filtro sta
- * nella query, non nel client: anche chiamando l'API a mano il responsabile
- * non riceve le righe delle altre aree. Gli eventi con area_id NULL (varco
- * sconosciuto) restano fuori, perché `NULL IN (...)` non è mai vero.
+ * Legge lo storico applicando i filtri (T14) e, per un responsabile di area,
+ * la restrizione alle sue aree (T18). Il testo SQL è fatto solo di pezzi fissi
+ * scritti qui; i valori scelti dall'utente vanno sempre nei parametri `?`,
+ * mai concatenati nella stringa: così un filtro non può cambiare la query
+ * (SQL injection).
+ *
+ * `managerId` presente = responsabile di area: solo gli eventi dei varchi delle
+ * sue aree. Gli eventi con area_id NULL (varco sconosciuto) restano fuori,
+ * perché `NULL IN (...)` non è mai vero. Il filtro per area di un responsabile
+ * si somma alla restrizione: un'area non sua dà una lista vuota, non un errore.
  */
-export function findByManager(operatorId: number): AccessEvent[] {
-  return db
-    .prepare(
-      `${SELECT_EVENT}
-       WHERE area_id IN (SELECT area_id FROM area_managers WHERE operator_id = ?)
-       ${ORDER}`,
-    )
-    .all(operatorId) as unknown as AccessEvent[];
+export function find(filters: EventFilters = {}, managerId?: number): AccessEvent[] {
+  const where: string[] = [];
+  const params: (string | number)[] = [];
+
+  if (managerId !== undefined) {
+    where.push("area_id IN (SELECT area_id FROM area_managers WHERE operator_id = ?)");
+    params.push(managerId);
+  }
+  if (filters.badge !== undefined) {
+    where.push("badge_code = ?");
+    params.push(filters.badge);
+  }
+  if (filters.door !== undefined) {
+    where.push("door_code = ?");
+    params.push(filters.door);
+  }
+  if (filters.area !== undefined) {
+    where.push("area_id = ?");
+    params.push(filters.area);
+  }
+  // requested_at è sempre scritto con toISOString(): stringhe con lo stesso
+  // formato si confrontano correttamente in ordine alfabetico.
+  if (filters.from !== undefined) {
+    where.push("requested_at >= ?");
+    params.push(filters.from);
+  }
+  if (filters.to !== undefined) {
+    where.push("requested_at <= ?");
+    params.push(filters.to);
+  }
+  if (filters.result !== undefined) {
+    where.push("result = ?");
+    params.push(filters.result);
+  }
+
+  const clause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+  return db.prepare(`${SELECT_EVENT} ${clause} ${ORDER}`).all(...params) as unknown as AccessEvent[];
 }
 
 export function insert(
