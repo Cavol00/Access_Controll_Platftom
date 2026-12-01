@@ -50,3 +50,22 @@ describe("Console web (#67)", () => {
     assert.deepEqual(await res.json(), { error: "Risorsa non trovata" });
   });
 });
+
+describe("Console: configurazione (T15)", () => {
+  test("la pagina ha le viste di edifici, aree, varchi e dipendenti", async () => {
+    const html = await (await fetch(baseUrl + "/")).text();
+    for (const id of ["form-edificio", "form-area", "form-varco", "form-dipendente", "form-badge"]) {
+      assert.match(html, new RegExp(`id="${id}"`), `manca il form ${id}`);
+    }
+  });
+
+  test("nella console non ci sono regole di autorizzazione né innerHTML", async () => {
+    const js = await (await fetch(baseUrl + "/app.js")).text();
+    // Nessun nome di ruolo nel codice: chi può fare cosa lo decide il backend (403).
+    for (const ruolo of ["admin_sicurezza", "admin_tecnico", "responsabile_area"]) {
+      assert.ok(!js.includes(ruolo), `app.js non deve citare il ruolo ${ruolo}`);
+    }
+    // I dati vanno nelle celle con textContent: innerHTML eseguirebbe l'HTML (XSS).
+    assert.doesNotMatch(js, /\.innerHTML\s*=/);
+  });
+});

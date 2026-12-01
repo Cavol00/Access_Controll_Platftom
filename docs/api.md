@@ -231,6 +231,12 @@ sopra: `POST /api/auth/login` e poi `GET /api/access-events` con l'header
 (401 al login), la sessione scaduta (401 sullo storico, torna al login) e il
 ruolo non ammesso (403).
 
+Configurazione (T15): le schede della console usano `GET`/`POST`/`DELETE` su
+`/api/buildings`, `/api/areas`, `/api/doors`, e `GET`/`POST /api/employees`,
+`POST /api/employees/{id}/badge`, `POST /api/badges/{id}/deactivate`. Ogni
+errore (`400`, `403`, `404`, `409`) viene mostrato con il campo `error` della
+risposta; la console non decide niente da sola.
+
 ## Test collegati
 
 - Console web (#67) → `tests/integration/console.test.ts` › la pagina HTML con il form di

@@ -108,6 +108,12 @@ tentativi negati evidenziati in rosso. Un operatore `admin_tecnico` entra ma
 riceve il messaggio di ruolo non ammesso. Il token del login resta solo nella
 pagina: ricaricandola si rifà il login.
 
+Le schede **Edifici**, **Aree**, **Varchi** e **Dipendenti e badge** (T15)
+elencano, creano ed eliminano (o disattivano, per i badge) gli elementi. Gli
+errori del backend, per esempio il badge doppio (409), compaiono in alto con il
+loro messaggio. La console non contiene regole sui ruoli: se un ruolo non è
+ammesso è il backend a rispondere 403.
+
 ## Container e Kubernetes
 
 Il backend ha un `Dockerfile` e i manifest per MicroK8s in `k8s/`:
