@@ -47,16 +47,20 @@ login. Gli operatori si creano con `npm run crea-operatore`.
 ### Autorizzazioni (T12)
 
 Un badge viene autorizzato su un'area e l'autorizzazione può essere revocata
-senza cancellarla. Richiede il login con ruolo `admin_sicurezza` (header
-`Authorization: Bearer <token>`): senza login `401`, con un altro ruolo `403`.
+senza cancellarla. Richiede il login (header `Authorization: Bearer <token>`):
+senza login `401`. Gli elenchi (`GET`) sono solo per `admin_sicurezza`. Creare
+e revocare: `admin_sicurezza` su qualunque area, `responsabile_area` solo sulle
+aree a lui assegnate (T19, RF10); su un'area non sua risponde `403` con
+`{ "error": "puoi gestire le autorizzazioni solo delle tue aree" }` e non scrive
+niente, né l'autorizzazione né il registro. Con un altro ruolo `403`.
 Ogni creazione e ogni revoca scrivono nel registro delle modifiche
 (`authorization_changes`) chi l'ha fatta e quando, nella stessa transazione.
 
 | Metodo e percorso | Corpo | Successo | Errori |
 |---|---|---|---|
 | `GET /api/authorizations` | — | `200` lista (anche quelle revocate) | — |
-| `POST /api/authorizations` | `{ "badge_id": 1, "area_id": 2, "valid_from": "2026-01-01T00:00:00Z", "valid_to": "2026-12-31T23:59:59Z" }` (le date sono facoltative) | `201` autorizzazione creata | `400` badge o area inesistenti, date non valide o fine prima dell'inizio · `409` il badge ha già un'autorizzazione su quell'area |
-| `POST /api/authorizations/:id/revoke` | — | `200` autorizzazione con `revoked_at`; la richiesta successiva riceve `ACCESS_DENIED` | `400` id non valido · `404` autorizzazione inesistente · `409` già revocata |
+| `POST /api/authorizations` | `{ "badge_id": 1, "area_id": 2, "valid_from": "2026-01-01T00:00:00Z", "valid_to": "2026-12-31T23:59:59Z" }` (le date sono facoltative) | `201` autorizzazione creata | `400` badge o area inesistenti, date non valide o fine prima dell'inizio · `403` responsabile su un'area non sua · `409` il badge ha già un'autorizzazione su quell'area |
+| `POST /api/authorizations/:id/revoke` | — | `200` autorizzazione con `revoked_at`; la richiesta successiva riceve `ACCESS_DENIED` | `400` id non valido · `403` responsabile su un'autorizzazione di un'area non sua · `404` autorizzazione inesistente · `409` già revocata |
 | `GET /api/authorizations/changes` | — | `200` registro: `authorization_id`, `action` (`CREATED`/`REVOKED`), `changed_by`, `changed_at` | — |
 
 ### `GET /health`
@@ -209,6 +213,11 @@ Si lanciano con `npm test`.
 - Ruoli sullo storico (T07) → "senza login: 401", "con un token inventato: 401",
   "con un ruolo non ammesso (admin_tecnico): 403", "con il ruolo giusto
   (admin_sicurezza): 200"
+- Responsabile di area: autorizzazioni (T19) →
+  `tests/integration/responsabile-autorizzazioni.test.ts` › crea sulla sua area (201,
+  accesso concesso, registro con il suo nome), area non sua 403 senza scritture,
+  revoca sulla sua area valida dalla richiesta successiva, revoca su area non
+  sua 403, l'admin sicurezza gestisce qualunque area
 - Responsabile di area (T18) → `tests/integration/responsabile-storico.test.ts` › vede solo
   gli eventi della sua area, senza aree riceve `[]`, non vede gli eventi su
   varco sconosciuto, l'admin sicurezza vede ancora tutto, admin tecnico 403,
