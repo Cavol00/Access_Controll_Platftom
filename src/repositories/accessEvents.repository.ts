@@ -10,8 +10,26 @@ import type { AccessEvent, Decision } from "../types.js";
 const SELECT_EVENT =
   "SELECT id, badge_code, door_code, area_id, requested_at, result, reason, recorded_at FROM access_events";
 
+const ORDER = "ORDER BY requested_at DESC, id DESC";
+
 export function findAll(): AccessEvent[] {
-  return db.prepare(`${SELECT_EVENT} ORDER BY requested_at DESC, id DESC`).all() as unknown as AccessEvent[];
+  return db.prepare(`${SELECT_EVENT} ${ORDER}`).all() as unknown as AccessEvent[];
+}
+
+/**
+ * Solo gli eventi delle aree assegnate all'operatore (T18). Il filtro sta
+ * nella query, non nel client: anche chiamando l'API a mano il responsabile
+ * non riceve le righe delle altre aree. Gli eventi con area_id NULL (varco
+ * sconosciuto) restano fuori, perché `NULL IN (...)` non è mai vero.
+ */
+export function findByManager(operatorId: number): AccessEvent[] {
+  return db
+    .prepare(
+      `${SELECT_EVENT}
+       WHERE area_id IN (SELECT area_id FROM area_managers WHERE operator_id = ?)
+       ${ORDER}`,
+    )
+    .all(operatorId) as unknown as AccessEvent[];
 }
 
 export function insert(

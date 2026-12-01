@@ -47,8 +47,9 @@
 - **Risultato osservabile**: viene mostrato l'elenco filtrabile dei tentativi
   di accesso, con i tentativi negati o anomali evidenziati; il responsabile
   di area vede solo gli eventi delle aree a lui assegnate
-- **Stato**: da fare: T14/T18; l'autenticazione dell'operatore non è ancora
-  implementata
+- **Stato**: in parte fatto. Login e ruoli (T06, T07) e filtro del
+  responsabile sulle sue aree (T18) sono implementati e testati; i filtri per
+  badge, varco, area, periodo ed esito arrivano con la T14
 
 ### UC4 — Revoca o modifica di un'autorizzazione
 
