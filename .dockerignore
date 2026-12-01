@@ -1,0 +1,14 @@
+# Cose che non devono entrare nel contesto di build (e quindi nell'immagine).
+node_modules
+dist
+data
+.env
+.env.*
+!.env.example
+.git
+.github
+tests
+docs
+k8s
+*.md
+*.pdf
