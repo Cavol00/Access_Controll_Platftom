@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Cliente** | Aurea Precision Components S.p.A. |
-| **Team** | *LeCucciole* |
+| **Team** | *LA PICCIONAIA* |
 | **Membri** | Dario D'Alessandro<br>Nicolò Florean<br>Gianmarco Tonelli |
 | **Data** | 30/09/2026 |
 | **Versione** | v0.1 |
@@ -129,9 +129,9 @@ lo decide il backend.
 Il backend ha un `Dockerfile` e i manifest per MicroK8s in `k8s/`:
 
 ```bash
-docker build -t lecucciole/backend:1.0.0 .
+docker build -t lapiccionaia/backend:1.0.0 .
 docker run --rm -p 3000:3000 -e DB_PATH=/app/data/access-control.sqlite \
-  -e SIMULATOR_API_KEY=chiave-di-prova lecucciole/backend:1.0.0
+  -e SIMULATOR_API_KEY=chiave-di-prova lapiccionaia/backend:1.0.0
 ```
 
 Pubblicazione sul registry di MicroK8s, `kubectl apply` dei manifest e

@@ -2,7 +2,7 @@
 
 | Progetto | Team / cliente | Data | Versione |
 |---|---|---|---|
-| Access Control Platform | LeCucciole / Aurea Precision Components S.p.A. | 01/12/2026 | v0.1 |
+| Access Control Platform | LA PICCIONAIA / Aurea Precision Components S.p.A. | 01/12/2026 | v0.1 |
 
 Una riga per ogni caso di test che decide qualcosa: le regole di accesso, i
 casi limite e quello che il docente ci aveva già trovato rotto (esito inviato

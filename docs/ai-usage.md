@@ -4,7 +4,7 @@
 |---|---|
 | **Progetto** | Access Control Platform |
 | **Cliente** | Aurea Precision Components S.p.A. |
-| **Team** | LeCucciole — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
+| **Team** | LA PICCIONAIA — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
 | **Data** | 01/12/2026 |
 | **Versione** | v2 — lezione 7 (dal Caso 18 i casi seguono il formato del corso: Dove / Chiesto / Ottenuto / Verificato / Esito / Perché) |
 

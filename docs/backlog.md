@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Team** | LeCucciole — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
+| **Team** | LA PICCIONAIA — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
 | **Cliente** | Aurea Precision Components S.p.A. |
 | **Data** | 20/10/2026 |
 

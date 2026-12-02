@@ -1,4 +1,4 @@
-# Progetto: Access Control Platform  ·  Team: LeCucciole  ·  v1.0.0
+# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.0
 #
 # Disco persistente per il file SQLite. Senza, il database starebbe nel
 # filesystem del container e si perderebbe a ogni riavvio del Pod (e lo

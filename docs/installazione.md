@@ -1,6 +1,6 @@
 # Installazione e verifica
 
-Progetto: Access Control Platform · Team: LeCucciole
+Progetto: Access Control Platform · Team: LA PICCIONAIA
 
 Questa guida porta da una copia pulita del repository a un sistema avviato e
 verificato. Si segue dall'alto in basso, senza saltare passi. Tutti i dati
@@ -145,8 +145,8 @@ Se tutti i passi danno questi risultati, l'installazione è verificata.
 Con Docker avviato:
 
 ```bash
-docker build -t lecucciole/backend:1.0.0 .
-docker run --rm -p 3100:3100 --env-file config/test.env -e DB_PATH=/app/data/test.sqlite lecucciole/backend:1.0.0
+docker build -t lapiccionaia/backend:1.0.0 .
+docker run --rm -p 3100:3100 --env-file config/test.env -e DB_PATH=/app/data/test.sqlite lapiccionaia/backend:1.0.0
 ```
 
 Il database del container è nuovo e vuoto. Per avere i dati di test anche lì,

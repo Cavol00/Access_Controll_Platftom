@@ -2,7 +2,7 @@
 
 | Progetto | Team / cliente | Data | Versione | Autore |
 |---|---|---|---|---|
-| Access Control Platform | LeCucciole / cliente simulato (docente) | 18/11/2026 | v0.1 | Gianmarco Tonelli |
+| Access Control Platform | LA PICCIONAIA / cliente simulato (docente) | 18/11/2026 | v0.1 | Gianmarco Tonelli |
 
 Issue: #68.
 

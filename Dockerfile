@@ -1,4 +1,4 @@
-# Progetto: Access Control Platform  ·  Team: LeCucciole  ·  v1.0.0
+# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.0
 #
 # Immagine del backend in due fasi:
 #   1. "build": installa tutte le dipendenze e compila il TypeScript in dist/;
