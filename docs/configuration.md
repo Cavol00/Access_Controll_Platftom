@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Progetto** | Access Control Platform (controllo accessi per edifici e aree riservate) |
-| **Team** | LeCucciole |
+| **Team** | LA PICCIONAIA |
 | **Data** | 2026-11 |
 | **Versione** | v1 |
 

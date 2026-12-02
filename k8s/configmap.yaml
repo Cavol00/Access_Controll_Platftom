@@ -1,4 +1,4 @@
-# Progetto: Access Control Platform  ·  Team: LeCucciole  ·  v1.0.0
+# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.0
 #
 # Parametri NON sensibili del backend. Diventano variabili d'ambiente del
 # container grazie a envFrom nel Deployment. Sono gli stessi nomi letti da

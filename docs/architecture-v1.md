@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Team** | LeCucciole — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
+| **Team** | LA PICCIONAIA — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
 | **Cliente** | Aurea Precision Components S.p.A. |
 | **Data** | 18/11/2026 (prima versione 23/09/2026) |
 | **Versione** | v1.1 — rivista sul sistema reale; la confronterete con la v2 a dicembre |

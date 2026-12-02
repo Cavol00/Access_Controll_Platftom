@@ -1,4 +1,4 @@
-# Progetto: Access Control Platform  ·  Team: LeCucciole  ·  v1.0.0
+# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.0
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -32,7 +32,7 @@ spec:
       containers:
         - name: backend
           # Immagine pubblicata sul registry di MicroK8s, con lo stesso tag del build.
-          image: localhost:32000/lecucciole/backend:1.0.0
+          image: localhost:32000/lapiccionaia/backend:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000   # = EXPOSE nel Dockerfile = PORT nella ConfigMap

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Progetto** | Access Control Platform (controllo accessi per edifici e aree riservate) |
-| **Team** | LeCucciole |
+| **Team** | LA PICCIONAIA |
 | **Laboratorio** | 10 · Sicurezza applicativa e hardening |
 
 L'autovalutazione completa, la superficie esposta e la review ricevuta da un

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Progetto** | Access Control Platform — Aurea Precision Components S.p.A. |
-| **Team** | LeCucciole — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
+| **Team** | LA PICCIONAIA — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
 | **Data** | 04/11/2026 |
 | **Versione** | v0.2 — storico accessi con esito calcolato dal server |
 
