@@ -7,3 +7,6 @@ config/dev.env
 
 # materiale delle lezioni (PDF): non fa parte del progetto
 *.pdf
+# creati dalla CLI di Vercel
+.vercel
+.env.local
