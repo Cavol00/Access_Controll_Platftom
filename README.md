@@ -186,3 +186,15 @@ issue su GitHub, ciascuna con un assegnatario, e il loro stato si segue sulla
 Branch strategy, convenzioni di commit e Definition of Done sono in
 [`CONTRIBUTING.md`](./CONTRIBUTING.md) — leggetelo prima di aprire il primo
 branch.
+
+## Demo online (Vercel)
+
+Una demo pubblica della console gira su **https://lapiccionaia-access-control.vercel.app**
+(operatori di prova: vedi [`docs/installazione.md`](./docs/installazione.md)).
+
+- `api/index.ts` adatta l'app Express a una funzione serverless di Vercel;
+  `vercel.json` manda tutte le richieste lì e include console, schema e dati di prova.
+- Il database di demo sta in `/tmp` e viene ricreato con i dati di test e i 10 scenari
+  del simulatore a ogni avvio a freddo: **le modifiche non sono permanenti**.
+- Le sessioni sono in memoria: se Vercel risponde da un'istanza nuova bisogna rifare il login.
+- Solo dati e password di prova. Pubblicazione: `npx vercel deploy --prod`.

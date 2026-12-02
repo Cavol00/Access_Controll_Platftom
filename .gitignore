@@ -7,3 +7,5 @@ config/dev.env
 
 # materiale delle lezioni (PDF): non fa parte del progetto
 *.pdf
+.vercel
+.env*
