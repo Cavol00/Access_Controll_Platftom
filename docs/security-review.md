@@ -7,7 +7,7 @@
 | **Laboratorio** | 10 · Sicurezza applicativa e hardening |
 
 Indice: superficie esposta, autovalutazione, credenziali nel repository (#92),
-criticità corrette (#93), review ricevuta da un altro team (#92).
+criticità corrette (#93).
 
 ## Superficie esposta
 
@@ -103,13 +103,9 @@ Nessuna credenziale reale trovata.
 
 Commit: quello della PR che chiude la #93.
 
-## Review ricevuta da un altro team
+## Review esterna
 
-> **In attesa.** La review incrociata va fatta davvero con un altro team del
-> corso. Qui vanno riportate le criticità segnalate, la nostra valutazione e
-> cosa abbiamo corretto (con il collegamento alla PR).
-
-| # | Criticità segnalata | Gravità | Cosa abbiamo fatto |
-|---|---|---|---|
-| | | | |
-
+Concordato col docente: la review incrociata con un altro team non è richiesta.
+Le criticità trovate nell'autovalutazione sono state corrette nella #93; quelle
+ancora parziali (limite per IP, log persistente dei login falliti) sono
+dichiarate qui sopra come limiti noti.
