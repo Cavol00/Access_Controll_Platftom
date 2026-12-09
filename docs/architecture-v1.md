@@ -54,6 +54,21 @@ flowchart LR
 
 In locale si usa HTTP; in esercizio la comunicazione andrà su HTTPS.
 
+## Confini di fiducia
+
+Ogni freccia che attraversa un confine porta dati di cui il backend non si fida
+finché non li ha controllati.
+
+| Confine | Chi sta fuori | Come il backend si protegge |
+|---|---|---|
+| Lettore badge → backend | il lettore (oggi il simulatore) | chiave `X-API-Key` confrontata a tempo costante; badge e varco validati; decisione fail-closed: qualsiasi dato mancante o sconosciuto dà `ACCESS_DENIED` |
+| Browser → backend | l'operatore e chiunque raggiunga la console | login con password hashate, limite ai tentativi, token Bearer con scadenza; ruolo controllato dal server su ogni rotta; la console non decide niente |
+| Backend → database | il file SQLite | solo i repository parlano col database, sempre con query parametrizzate; il file sta fuori dal repository (`data/`, volume in Kubernetes) |
+| Internet → cluster (Ingress) | tutto il traffico esterno | entra solo dall'Ingress verso `backend-svc`; il Pod non è esposto direttamente; HTTPS sull'Ingress previsto nella #91; segreti in un Secret del cluster |
+
+Dentro il backend i livelli si fidano l'uno dell'altro: i controlli si fanno una
+volta sola, al confine (controller e service).
+
 ## Dipendenze
 
 | Componente | Dipende da | Se si ferma |

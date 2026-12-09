@@ -6,8 +6,55 @@
 | **Team** | LA PICCIONAIA |
 | **Laboratorio** | 10 · Sicurezza applicativa e hardening |
 
-L'autovalutazione completa, la superficie esposta e la review ricevuta da un
-altro team si aggiungono nella #92. Qui ci sono le criticità già corrette.
+Indice: superficie esposta, autovalutazione, credenziali nel repository (#92),
+criticità corrette (#93), review ricevuta da un altro team (#92).
+
+## Superficie esposta
+
+| Endpoint | Chi può chiamarlo | Dati in ingresso |
+|---|---|---|
+| `GET /`, `/app.js`, `/style.css` | pubblico | nessuno (file statici della console) |
+| `GET /health` | pubblico | nessuno; risponde solo `{"status":"ok"}` |
+| `POST /api/auth/login` | pubblico (limitato a 5 errori in 15 min per username) | `username`, `password` |
+| `POST /api/auth/logout` | qualsiasi operatore con token | header `Authorization: Bearer` |
+| `POST /api/access-events` | solo il lettore badge (header `X-API-Key`) | `badge_code`, `door_code`, `requested_at` facoltativo |
+| `GET /api/access-events` | `admin_sicurezza`; `responsabile_area` solo sulle sue aree | filtri in query string |
+| `GET /api/status` | `admin_tecnico`, `admin_sicurezza` | nessuno |
+| `GET/POST/DELETE /api/buildings`, `/areas`, `/doors` | `admin_sicurezza` | nomi, id, codici |
+| `GET/POST /api/employees`, `POST /api/employees/:id/badge`, `POST /api/badges/:id/deactivate` | `admin_sicurezza` | nome, email, codice badge |
+| `GET /api/authorizations`, `GET /api/authorizations/changes` | `admin_sicurezza` | nessuno |
+| `POST /api/authorizations`, `POST /api/authorizations/:id/revoke` | `admin_sicurezza`; `responsabile_area` solo sulle sue aree | badge, area, date |
+
+Qualsiasi altra rotta risponde `404` in JSON.
+
+## Autovalutazione
+
+| Area | Com'è oggi | Giudizio |
+|---|---|---|
+| Autenticazione operatori | password con scrypt e salt casuale; token casuale di 32 byte, in memoria salviamo solo il suo hash; scadenza della sessione; logout lato server (#93) | adeguata per la demo |
+| Autenticazione lettore | chiave condivisa `SIMULATOR_API_KEY` confrontata a tempo costante (#93) | adeguata; con lettori veri servirebbe una chiave per lettore |
+| Autorizzazione | `requireRole` su ogni rotta protetta; controllo dell'area per il responsabile nel service; nessun permesso deciso dalla console | adeguata |
+| Validazione input | campi obbligatori, id numerici, date ISO, email; query SQL sempre con parametri (`prepare(...).run(?)`), mai concatenate | adeguata |
+| Brute force | limite di tentativi per username (#93) | parziale: nessun limite per IP, contatore in memoria |
+| Errori | `AppError` → status e messaggio; altri errori → `500` senza dettagli interni | adeguata |
+| Logging e audit | storico degli accessi non modificabile; registro delle modifiche alle autorizzazioni con autore e data | parziale: login falliti non registrati in modo persistente |
+| Trasporto | HTTP in locale; HTTPS su Vercel; TLS sull'Ingress previsto nella #91 | da completare |
+| Segreti | `.env` e `config/dev.env` ignorati da git; in Kubernetes la chiave sta in un Secret creato sul cluster | adeguata |
+
+## Credenziali nel repository
+
+Controllo fatto il 09/12/2026 su tutta la storia (`git log -p --all`, ricerca
+di password, chiavi, token e file `.env`, `.sqlite`, `.pem`, `.key`).
+
+| Cosa | Dove | Valutazione |
+|---|---|---|
+| Password degli operatori di prova (`prova-sicurezza-1`, ...) | `src/seed/testData.ts`, `docs/installazione.md` | volute: solo dati di prova, scritto nel codice; non vanno usate su un database vero |
+| Password e chiavi dei test (`password-di-prova`, `chiave-di-test`) | `tests/` | volute: valgono solo nel database in memoria dei test |
+| `SIMULATOR_API_KEY` di TEST | `config/test.env` (versionato) | voluta: protegge solo l'ambiente di test |
+| Valori di esempio | `.env.example`, `k8s/secret-example.yaml` | segnaposto non validi |
+| Database `data/access-control.d` | aggiunto il 14/10 (86ce7ea), tolto il 20/10 (f234359) | resta nella storia; conteneva solo dati di sviluppo, nessuna credenziale reale. Da allora `data/` è nel `.gitignore` |
+
+Nessuna credenziale reale trovata.
 
 ## Criticità corrette (#93)
 
@@ -55,3 +102,14 @@ altro team si aggiungono nella #92. Qui ci sono le criticità già corrette.
   correzione non ha un test che fallisce senza di essa.
 
 Commit: quello della PR che chiude la #93.
+
+## Review ricevuta da un altro team
+
+> **In attesa.** La review incrociata va fatta davvero con un altro team del
+> corso. Qui vanno riportate le criticità segnalate, la nostra valutazione e
+> cosa abbiamo corretto (con il collegamento alla PR).
+
+| # | Criticità segnalata | Gravità | Cosa abbiamo fatto |
+|---|---|---|---|
+| | | | |
+
