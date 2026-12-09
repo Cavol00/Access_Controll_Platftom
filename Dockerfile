@@ -1,4 +1,4 @@
-# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.0
+# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.1
 #
 # Immagine del backend in due fasi:
 #   1. "build": installa tutte le dipendenze e compila il TypeScript in dist/;
@@ -32,6 +32,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 # db.ts legge schema.sql dalla cartella di lavoro all'avvio.
 COPY schema.sql ./
+# La console web (servita da express.static): senza questa riga / risponde 404 (#91).
+COPY public ./public
 
 # La cartella del database deve essere scrivibile dall'utente non root.
 RUN mkdir -p data && chown node:node data

@@ -12,7 +12,8 @@ spec:
   # Un solo nodo alla volta lo monta in scrittura: va bene con 1 replica.
   accessModes:
     - ReadWriteOnce
-  storageClassName: microk8s-hostpath
+  # Nessuna storageClassName: si usa la classe predefinita del cluster
+  # (standard su kind, microk8s-hostpath su MicroK8s con l'addon storage).
   resources:
     requests:
       storage: 1Gi

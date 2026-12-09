@@ -12,7 +12,7 @@ I file sono `Dockerfile`, `.dockerignore` e la cartella `k8s/`.
 | ConfigMap `backend-config` | `k8s/configmap.yaml` | `PORT`, `DB_PATH` (non sensibili) |
 | Secret `backend-secret` | `k8s/secret-example.yaml` | `SIMULATOR_API_KEY` (nel repo solo un valore di esempio) |
 | PVC `backend-data` | `k8s/pvc-backend.yaml` | disco per il file SQLite, sopravvive ai riavvii del Pod |
-| Ingress `lapiccionaia-ingress` | `k8s/ingress.yaml` | host `lapiccionaia.local` → `backend-svc` |
+| Ingress `lapiccionaia-ingress` | `k8s/ingress.yaml` | host `accessi.lapiccionaia.test` → `backend-svc` |
 
 **Perché una sola replica.** SQLite è un unico file con un solo scrittore, su
 un disco `ReadWriteOnce`. Due Pod scriverebbero sullo stesso file. Per lo
@@ -85,7 +85,7 @@ microk8s kubectl get endpoints backend-svc      # NON vuoto: selector = label
 microk8s kubectl describe pod -l app=backend    # Environment: da backend-config e backend-secret
 microk8s kubectl get ingress                    # ADDRESS presente
 microk8s kubectl logs deploy/backend            # "Server avviato su ..."
-curl --resolve lapiccionaia.local:80:<IP-VM> http://lapiccionaia.local/health   # {"status":"ok"}
+curl --resolve accessi.lapiccionaia.test:80:<IP-VM> http://accessi.lapiccionaia.test/health   # {"status":"ok"}
 ```
 
 Senza Ingress basta il port-forward:

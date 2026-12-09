@@ -1,21 +1,30 @@
-# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.0
+# Progetto: Access Control Platform  ·  Team: LA PICCIONAIA  ·  v1.0.1
 #
-# Richiede l'addon ingress (microk8s enable ingress): senza, il manifest si
-# applica ma non compare mai un ADDRESS.
+# Ingress con hostname e TLS (#91).
+# - Host: accessi.lapiccionaia.test (.test è riservato ai test: non esiste in
+#   Internet, si risolve con una riga nel file hosts o con curl --resolve).
+# - TLS: il certificato sta nel Secret lapiccionaia-tls, creato sul cluster e
+#   MAI nel repository (vedi docs/deployment.md).
+# - Classe: nginx (ingress-nginx, usato sul cluster kind del laboratorio).
+#   Su MicroK8s con l'addon ingress la classe si chiama "public".
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: lapiccionaia-ingress
+  annotations:
+    # Chi arriva in HTTP viene rimandato su HTTPS.
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
-  # Classe del controller installato dall'addon ingress di MicroK8s.
-  ingressClassName: public
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - accessi.lapiccionaia.test
+      secretName: lapiccionaia-tls
   rules:
-    # Host inventato: non serve un DNS vero, basta curl --resolve o una riga
-    # nel file hosts che punta all'IP della macchina con MicroK8s.
-    - host: lapiccionaia.local
+    - host: accessi.lapiccionaia.test
       http:
         paths:
-          # Abbiamo containerizzato solo il backend: tutto va lì.
+          # Console (/) e API (/api, /health) sono servite dallo stesso backend.
           - path: /
             pathType: Prefix
             backend:
