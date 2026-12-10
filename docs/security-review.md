@@ -38,7 +38,7 @@ Qualsiasi altra rotta risponde `404` in JSON.
 | Brute force | limite di tentativi per username (#93) | parziale: nessun limite per IP, contatore in memoria |
 | Errori | `AppError` → status e messaggio; altri errori → `500` senza dettagli interni | adeguata |
 | Logging e audit | storico degli accessi non modificabile; registro delle modifiche alle autorizzazioni con autore e data | parziale: login falliti non registrati in modo persistente |
-| Trasporto | HTTP in locale; HTTPS su Vercel; TLS sull'Ingress previsto nella #91 | da completare |
+| Trasporto | HTTP in locale; HTTPS su Vercel; TLS sull'Ingress con certificato autofirmato nel Secret `lapiccionaia-tls` (#91, vedi `deployment.md`) | adeguata per la demo; in produzione servirebbe un certificato di una CA |
 | Segreti | `.env` e `config/dev.env` ignorati da git; in Kubernetes la chiave sta in un Secret creato sul cluster | adeguata |
 
 ## Credenziali nel repository

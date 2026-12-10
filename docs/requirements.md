@@ -47,7 +47,7 @@ ricostruire a posteriori chi ha tentato di accedere dove e quando.
 |---|---|
 | RNF1 | La valutazione di una richiesta di accesso restituisce un esito entro **5 secondi** *(soglia confermata dal cliente il 23/09/2026 — vedi `domande-cliente.md` #1; verificato da `tests/integration/tempi.test.ts`, anche con 50 richieste insieme)*, indipendentemente dal numero di regole configurate |
 | RNF2 | Le regole di autorizzazione sono separate dall'interfaccia utente e modificabili senza intervenire sul codice sorgente |
-| RNF3 | Ogni operatore (amministratore sicurezza, amministratore tecnico) accede al sistema tramite autenticazione; le operazioni disponibili dipendono dal ruolo |
+| RNF3 | Ogni operatore (amministratore sicurezza, amministratore tecnico, responsabile di area) accede al sistema tramite autenticazione; le operazioni disponibili dipendono dal ruolo |
 | RNF4 | Nessun secret o credenziale è presente nel codice sorgente |
 | RNF5 | Le modifiche ai permessi sono tracciate in un audit log distinto dai log applicativi |
 | RNF6 | Nessuna funzione basata su intelligenza artificiale può concedere o negare autonomamente un accesso: la decisione resta completamente deterministica e basata sulle regole configurate |

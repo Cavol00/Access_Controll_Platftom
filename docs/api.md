@@ -4,8 +4,8 @@
 |---|---|
 | **Progetto** | Access Control Platform — Aurea Precision Components S.p.A. |
 | **Team** | LA PICCIONAIA — Dario D'Alessandro, Nicolò Florean, Gianmarco Tonelli |
-| **Data** | 04/11/2026 |
-| **Versione** | v0.2 — storico accessi con esito calcolato dal server |
+| **Data** | 10/12/2026 |
+| **Versione** | v1.0 — tutte le API: accessi, storico, struttura, dipendenti e badge, autorizzazioni, stato, login e logout |
 
 Qui sono documentati solo gli endpoint che esistono e rispondono. Il codice
 che li implementa è in `src/controllers/`, i test in `tests/unit/` e `tests/integration/`.
@@ -13,7 +13,9 @@ che li implementa è in `src/controllers/`, i test in `tests/unit/` e `tests/int
 **Autenticazione:** `POST /api/access-events` richiede la chiave del lettore
 badge (T10); `GET /api/access-events` richiede il login di un operatore con
 ruolo `admin_sicurezza` o `responsabile_area` (T06, T07, T18); il responsabile
-di area riceve solo gli eventi delle sue aree.
+di area riceve solo gli eventi delle sue aree. Tutte le altre rotte `/api/*`
+richiedono `Authorization: Bearer <token>`; i ruoli ammessi sono indicati in
+ogni sezione. `GET /health` e la console (`/`) sono pubbliche.
 
 ## Convenzioni generali
 
@@ -23,6 +25,12 @@ con lo status corretto, mai un `200 OK` con l'errore nel corpo. Un accesso
 negato **non** è un errore HTTP: la richiesta è valida, è stata valutata e
 registrata, quindi risponde `201` con `"result": "ACCESS_DENIED"`. Date e
 orari sono stringhe ISO 8601 in UTC (es. `2026-10-15T08:00:00.000Z`).
+
+**`401` e `403`.** Il nome ufficiale di `401` è *Unauthorized*, ma il
+significato è **non autenticato**: il server non sa chi sei (token o chiave del
+lettore mancante, sbagliata o scaduta, credenziali errate). `403 Forbidden`
+significa **non autorizzato**: il server sa chi sei, ma il tuo ruolo o la tua
+area non ti permettono l'operazione.
 
 ## Endpoint
 

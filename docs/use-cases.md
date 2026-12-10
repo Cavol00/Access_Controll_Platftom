@@ -37,8 +37,8 @@
 - **Risultato osservabile**: un nuovo utente/badge esiste nel sistema, oppure
   una nuova autorizzazione badge-area è attiva e influenza le richieste di
   accesso valutate da quel momento in poi
-- **Stato**: da fare: T09/T12; l'autenticazione dell'operatore non è ancora
-  implementata
+- **Stato**: fatto. Dipendenti e badge (T15) e autorizzazioni (T12), con login
+  e ruolo `admin_sicurezza`; coperti da test
 
 ### UC3 — Consultazione dello storico accessi
 
@@ -47,9 +47,9 @@
 - **Risultato osservabile**: viene mostrato l'elenco filtrabile dei tentativi
   di accesso, con i tentativi negati o anomali evidenziati; il responsabile
   di area vede solo gli eventi delle aree a lui assegnate
-- **Stato**: in parte fatto. Login e ruoli (T06, T07) e filtro del
-  responsabile sulle sue aree (T18) sono implementati e testati; i filtri per
-  badge, varco, area, periodo ed esito arrivano con la T14
+- **Stato**: fatto. Login e ruoli (T06, T07), filtro del responsabile sulle
+  sue aree (T18), filtri per badge, varco, area, periodo ed esito (T14) e scheda
+  Storico della console (T20); coperti da test
 
 ### UC4 — Revoca o modifica di un'autorizzazione
 
@@ -70,8 +70,9 @@
 - **Risultato osservabile**: viene mostrato lo stato di salute dei componenti
   principali (in particolare la comunicazione simulatore-backend),
   permettendo di diagnosticare un'anomalia
-- **Stato**: da fare: T17; l'autenticazione dell'amministratore tecnico non è
-  ancora implementata
+- **Stato**: fatto (T17). `GET /api/status` per `admin_tecnico` e
+  `admin_sicurezza`: stato del database e ultimo evento ricevuto; `GET /health`
+  pubblico
 
 ### UC6 — Un responsabile di area autorizza un badge sulla propria area
 
