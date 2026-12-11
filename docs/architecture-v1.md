@@ -42,7 +42,7 @@ gestore centralizzato in `src/app.ts` li trasforma in JSON.
 
 ```mermaid
 flowchart LR
-  AmmSic[Amministratore sicurezza] -->|HTTP| Console[Console web - prevista]
+  AmmSic[Amministratore sicurezza] -->|HTTP| Console[Console web - public/]
   AmmTec[Amministratore tecnico] -->|HTTP| Console
   RespArea[Responsabile di area] -->|HTTP| Console
   Console -->|HTTP/JSON + token| API[Access Control API]
@@ -52,7 +52,8 @@ flowchart LR
   Simulatore -.->|previsto: sostituito da| Lettori[Lettori badge fisici]
 ```
 
-In locale si usa HTTP; in esercizio la comunicazione andrà su HTTPS.
+In locale si usa HTTP; su Vercel il traffico è HTTPS e su Kubernetes l'Ingress
+termina TLS con il certificato nel Secret `lapiccionaia-tls` (#91, vedi `deployment.md`).
 
 ## Confini di fiducia
 
@@ -64,7 +65,7 @@ finché non li ha controllati.
 | Lettore badge → backend | il lettore (oggi il simulatore) | chiave `X-API-Key` confrontata a tempo costante; badge e varco validati; decisione fail-closed: qualsiasi dato mancante o sconosciuto dà `ACCESS_DENIED` |
 | Browser → backend | l'operatore e chiunque raggiunga la console | login con password hashate, limite ai tentativi, token Bearer con scadenza; ruolo controllato dal server su ogni rotta; la console non decide niente |
 | Backend → database | il file SQLite | solo i repository parlano col database, sempre con query parametrizzate; il file sta fuori dal repository (`data/`, volume in Kubernetes) |
-| Internet → cluster (Ingress) | tutto il traffico esterno | entra solo dall'Ingress verso `backend-svc`; il Pod non è esposto direttamente; HTTPS sull'Ingress previsto nella #91; segreti in un Secret del cluster |
+| Internet → cluster (Ingress) | tutto il traffico esterno | entra solo dall'Ingress verso `backend-svc`; il Pod non è esposto direttamente; HTTPS sull'Ingress con il certificato nel Secret `lapiccionaia-tls` (#91); segreti in un Secret del cluster |
 
 Dentro il backend i livelli si fidano l'uno dell'altro: i controlli si fanno una
 volta sola, al confine (controller e service).

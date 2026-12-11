@@ -60,7 +60,7 @@ mese deve capire perché quel commit esiste.
   (la regola è attiva anche su GitHub: `main` non accetta merge senza
   approvazione).
 - **Cosa scrive l'autore nella PR?** `Closes #N`, cosa cambia, come si verifica
-  (comando e risultato, per esempio "`npm test`: 76 test, 0 falliti").
+  (comando e risultato, per esempio "`npm test`: 150 test, 0 falliti").
 - **Cosa NON è accettabile in una review?**
   - approvare senza aver letto il diff ("Files changed");
   - approvare con un commento che non dice cosa è stato controllato;
